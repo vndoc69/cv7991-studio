@@ -1,8 +1,8 @@
-import { buildPrompt } from "./prompt";
-import { auditResult, parseGenerationResult } from "./lib/result";
+import { buildPrompt, GENERATION_JSON_SCHEMA } from "./prompt";
+import { auditResult, parseGenerationResult, reconcileResult, structuralIssues } from "./lib/result";
 import type { GenerateRequest } from "./types";
 
-const MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const MODEL = "@cf/qwen/qwen3.8-27b";
 const MAX_TEXT_LENGTH = 45_000;
 
 function json(data: unknown, status = 200): Response {
@@ -16,13 +16,54 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
+function parseJsonText(value: string): unknown {
+  const cleaned = value.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start >= 0 && end > start) return JSON.parse(cleaned.slice(start, end + 1));
+    throw new Error("AI không trả về JSON có thể đọc được.");
+  }
+}
+
 function readAiResponse(value: unknown): unknown {
-  if (typeof value === "string") return JSON.parse(value);
+  if (typeof value === "string") return parseJsonText(value);
   if (typeof value === "object" && value !== null && "response" in value) {
     const response = (value as { response: unknown }).response;
-    return typeof response === "string" ? JSON.parse(response) : response;
+    return typeof response === "string" ? parseJsonText(response) : response;
+  }
+  if (typeof value === "object" && value !== null && "choices" in value) {
+    const choices = (value as { choices: unknown }).choices;
+    if (Array.isArray(choices) && choices.length && isRecord(choices[0]) && isRecord(choices[0].message)) {
+      const content = choices[0].message.content;
+      return typeof content === "string" ? parseJsonText(content) : content;
+    }
   }
   return value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function normalizeAiResult(value: unknown, input: GenerateRequest): unknown {
+  const unwrapped = isRecord(value) && isRecord(value.result) ? value.result : value;
+  if (!isRecord(unwrapped)) return unwrapped;
+  const metadata = isRecord(unwrapped.metadata) ? unwrapped.metadata : {};
+  return {
+    ...unwrapped,
+    mode: input.mode,
+    metadata: {
+      ...metadata,
+      subject: typeof metadata.subject === "string" ? metadata.subject : input.subject,
+      grade: typeof metadata.grade === "string" ? metadata.grade : input.grade,
+      duration: Number(metadata.duration) || input.duration,
+      totalScore: Number(metadata.totalScore) || 10,
+    },
+    warnings: Array.isArray(unwrapped.warnings) ? unwrapped.warnings : [],
+  };
 }
 
 function validateRequest(value: unknown): GenerateRequest {
@@ -49,13 +90,35 @@ export default {
     try {
       const input = validateRequest(await request.json());
       console.log(JSON.stringify({ message: "generation_started", requestId, mode: input.mode, sourceLength: input.sourceText.length }));
-      const response = await env.AI.run(MODEL, {
-        messages: buildPrompt(input),
-        response_format: { type: "json_object" },
+      const messages = buildPrompt(input);
+      const runAi = env.AI.run.bind(env.AI) as unknown as (model: string, options: Record<string, unknown>) => Promise<unknown>;
+      let response = await runAi(MODEL, {
+        messages,
+        response_format: { type: "json_schema", json_schema: GENERATION_JSON_SCHEMA },
         temperature: 0.2,
-        max_tokens: 6000,
+        reasoning_effort: "low",
+        max_tokens: 4500,
       });
-      const result = parseGenerationResult(readAiResponse(response));
+      let result = reconcileResult(parseGenerationResult(normalizeAiResult(readAiResponse(response), input)));
+      const firstIssues = structuralIssues(result);
+      if (firstIssues.length) {
+        console.warn(JSON.stringify({ message: "generation_repair_started", requestId, issues: firstIssues }));
+        response = await runAi(MODEL, {
+          messages: [
+            ...messages,
+            { role: "assistant", content: JSON.stringify(result) },
+            {
+              role: "user",
+              content: `Kết quả trên chưa đạt kiểm tra bắt buộc: ${firstIssues.join(" | ")}. Hãy sửa và trả lại TOÀN BỘ JSON. Không được bỏ bất kỳ dòng đặc tả hoặc câu hỏi nào; tự giải và kiểm chứng lại mọi đáp án; tổng điểm từng bảng và đề phải đúng 10.`,
+            },
+          ],
+          response_format: { type: "json_schema", json_schema: GENERATION_JSON_SCHEMA },
+          temperature: 0.1,
+          reasoning_effort: "low",
+          max_tokens: 4500,
+        });
+        result = reconcileResult(parseGenerationResult(normalizeAiResult(readAiResponse(response), input)));
+      }
       result.warnings = auditResult(result);
       console.log(JSON.stringify({ message: "generation_completed", requestId, matrixRows: result.matrix.length, specificationRows: result.specification.length }));
       return json({ requestId, result });

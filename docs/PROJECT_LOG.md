@@ -106,3 +106,79 @@ Nhật ký chỉ thêm mới. Mỗi mục ghi thời gian theo múi giờ Asia/H
 - Commit cục bộ đã sẵn sàng, nhưng `git push` qua HTTPS thất bại vì tiến trình terminal không nhận phiên đăng nhập từ trình duyệt.
 - Khắc phục: chuyển sang Git Data API của kết nối GitHub đã xác thực; không lưu mật khẩu hoặc token vào máy.
 
+## 2026-12-08 13:08 — GitHub đã xuất bản; Cloudflare CLI cần OAuth
+
+- GitHub: đã tạo cây 24 tệp, commit `148a26566826d76594cedb1001ad15ccaa2d0294` và cập nhật nhánh `main`; đã đọc kiểm chứng tệp trạng thái từ kho.
+- Cloudflare: `cf deploy` build thành công nhưng dừng trước khi tải lên vì CLI không nhận token từ kết nối MCP.
+- Khắc phục: dùng `cf auth login` với OAuth chính thức; không đưa token vào repository hoặc file cấu hình.
+
+## 2026-12-08 13:15 — Đã triển khai; model AI cũ bị ngừng
+
+- Triển khai thành công Worker, AI binding và 6 static assets tại `https://cv7991-studio.vndoc-reports-094bdb.workers.dev`.
+- Trang chủ và `/api/health` trả HTTP 200.
+- Smoke test `/api/generate` trả 422 với mã Cloudflare 5028: model `@cf/meta/llama-3.1-8b-instruct` đã bị ngừng ngày 2026-05-30.
+- Khắc phục tiếp theo: tra danh mục Workers AI hiện hành, thay model tương thích JSON mode, triển khai lại và kiểm thử.
+
+## 2026-12-08 13:20 — Chọn model Workers AI thay thế
+
+- Đã đối chiếu danh mục và trang JSON Mode của Cloudflare cập nhật năm 2026.
+- Chọn `@cf/meta/llama-3.3-70b-instruct-fp8-fast`: đang có trong danh mục, hỗ trợ JSON Mode và phù hợp hơn cho đầu ra cấu trúc phức tạp bằng tiếng Việt.
+- Bước tiếp theo: build, test, triển khai lại và chạy smoke test sinh thật.
+
+## 2026-12-08 13:28 — Smoke test model mới thiếu trường bắt buộc
+
+- Model mới hoạt động và trả JSON, nhưng kết quả thiếu `mode`, nên lớp kiểm tra hợp đồng trả 422 thay vì đưa dữ liệu thiếu ra giao diện.
+- Khắc phục: bổ sung JSON Schema đầy đủ cho response format; chuẩn hóa `mode`, môn, lớp, thời lượng và tổng điểm từ yêu cầu đầu vào trước khi kiểm tra kết quả.
+
+## 2026-12-08 13:38 — Hai chiều hoạt động; tăng cường kiểm soát chuyên môn
+
+- Sau JSON Schema, chiều đề → ma trận trả HTTP 200, đủ 4 dòng và tổng 10 điểm.
+- Chiều ma trận → đề cũng trả HTTP 200, đủ đề/đáp án, nhưng kiểm tra thủ công phát hiện một ô mức độ chưa khớp đặc tả và đáp số bài toán hệ phương trình mẫu chưa đúng dữ kiện.
+- Khắc phục: thêm lớp dựng lại cells/điểm ma trận từ specification, kiểm tra tổng điểm câu hỏi; bổ sung quy tắc bắt buộc tự giải và thế nghiệm trước khi trả đáp án.
+
+## 2026-12-08 13:48 — Lớp đối soát bắt được đề thiếu câu
+
+- Bản chuẩn hóa đã đưa đúng dòng Căn thức vào ô `sa_h` và tổng từng dòng ma trận 2–2–3–3.
+- Model vẫn bỏ câu vận dụng 3 điểm; lớp kiểm tra đã phát hiện tổng đề chỉ 7/10 và trả cảnh báo thay vì coi là hoàn chỉnh.
+- Khắc phục: nếu có lỗi cấu trúc/tổng điểm, Worker tự chạy đúng một lượt repair với danh sách lỗi cụ thể, sau đó chuẩn hóa và kiểm tra lại. Không lặp vô hạn.
+
+## 2026-12-08 13:58 — Đổi sang model chuyên suy luận toán
+
+- Cơ chế repair đã trả đủ 4 câu, đủ 10 điểm và không còn lỗi cấu trúc.
+- Kiểm tra phép tính độc lập cho thấy đáp số bài toán hệ phương trình vẫn sai: từ hai phương trình mẫu suy ra 4A + 4B = 202,5, không phải 215.
+- Quyết định: chuyển model production sang `@cf/deepseek-ai/deepseek-r1-distill-qwen-32b`, model đang hoạt động và hỗ trợ JSON Mode, để nâng chất lượng suy luận toán.
+
+## 2026-12-08 14:05 — DeepSeek-R1 cũng đã bị Cloudflare ngừng
+
+- Build, typecheck và 3/3 test đạt; triển khai model DeepSeek thành công về cấu hình.
+- Smoke test inference trả mã 5028: `@cf/deepseek-ai/deepseek-r1-distill-qwen-32b` đã bị ngừng ngày 2026-11-20.
+- Khắc phục: ưu tiên model suy luận được công bố trong changelog gần nhất và xác minh trực tiếp trên binding production.
+
+## 2026-12-08 14:10 — Chọn Qwen 3.8 27B theo khuyến nghị mới nhất
+
+- Changelog Cloudflare ngày 2026-11-05 khuyến nghị `@cf/qwen/qwen3.8-27b` cho nhu cầu model nhỏ hơn thay các model bị ngừng ngày 2026-11-20.
+- Trang model xác nhận Qwen 3.8 27B hỗ trợ reasoning `low`/`medium`/`xhigh` và `response_format`.
+- Cấu hình production dùng reasoning `xhigh`, JSON Schema và repair một lượt khi kiểm tra cấu trúc thất bại.
+
+## 2026-12-08 14:13 — Type Cloudflare RC chưa biết model Qwen mới
+
+- Build đạt nhưng typecheck từ chối ID Qwen 3.8 vì union model của gói type RC chưa cập nhật model công bố tháng 8/2026.
+- Khắc phục: tạo adapter cục bộ cho `env.AI.run` nhận model string và options có kiểu; giữ nguyên typecheck cho toàn bộ logic còn lại, không dùng `@ts-ignore` diện rộng.
+
+## 2026-12-08 14:20 — Qwen reasoning xhigh vượt timeout
+
+- Build, typecheck và 3/3 test đạt; model Qwen được triển khai thành công.
+- Inference với reasoning `xhigh` trả mã Cloudflare 3046 Request timeout trước khi có JSON.
+- Khắc phục: dùng reasoning `medium`; tiếp tục dựa trên JSON Schema, đối soát cấu trúc và repair tối đa một lần để giữ độ chính xác trong giới hạn thời gian.
+
+## 2026-12-08 14:27 — Qwen reasoning medium vẫn vượt timeout
+
+- Inference `medium` vẫn trả mã 3046 với schema đầy đủ.
+- Khắc phục: chuyển reasoning xuống `low` và giới hạn 4.500 output token. Đây là lần điều chỉnh độ trễ cuối trước khi cân nhắc quay lại model Llama nhanh hơn kèm cảnh báo chuyên môn bắt buộc.
+
+## 2026-12-08 14:33 — Bổ sung parser response kiểu mới
+
+- Qwen `low` trả phản hồi trong thời gian cho phép nhưng lớp hợp đồng báo thiếu title/matrix/specification.
+- Nguyên nhân tích hợp có khả năng cao: model mới dùng envelope OpenAI-compatible `choices[].message.content`, trong khi parser cũ chỉ đọc `response`.
+- Khắc phục: hỗ trợ cả hai envelope, đồng thời đọc JSON thuần hoặc JSON nằm trong code fence.
+

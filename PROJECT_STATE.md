@@ -23,6 +23,8 @@
 - [x] Kiểm tra trực quan trên desktop và viewport điện thoại 390×844; bố cục responsive đạt.
 - [x] Chạy lại bộ kiểm tra đầy đủ sau khi chuẩn hóa cấu hình: build, typecheck và 2/2 unit test đều đạt.
 - [x] Tạo repository GitHub công khai `vndoc69/cv7991-studio`.
+- [x] Đẩy đầy đủ cây mã nguồn 24 tệp lên GitHub bằng Git Data API; nhánh `main` đã xác minh đọc được.
+- [x] Triển khai Worker và Static Assets lên `cv7991-studio.vndoc-reports-094bdb.workers.dev`; trang chủ và `/api/health` trả HTTP 200.
 
 ## In progress
 
@@ -37,6 +39,11 @@
 
 - CLI `gh` và `cf` không có sẵn trên máy. Hướng xử lý: dùng kết nối GitHub/Cloudflare và API đã xác thực; chỉ chuyển sang trình duyệt khi API không hỗ trợ tạo repository.
 - `git push` qua HTTPS không đọc được thông tin đăng nhập từ phiên GitHub trong trình duyệt. Hướng xử lý: dùng Git Data API qua kết nối GitHub đã xác thực để tạo cây commit và nhánh `main`.
+- `cf deploy` đã build thành công nhưng chưa triển khai vì tiến trình CLI chưa có token Cloudflare. Hướng xử lý: chạy `cf auth login` theo OAuth; không tạo hoặc ghi token vào mã nguồn.
+- Smoke test `/api/generate` trả 422 vì model `@cf/meta/llama-3.1-8b-instruct` đã bị Cloudflare ngừng ngày 2026-05-30. Hướng xử lý: chọn model đang hoạt động từ danh mục Workers AI hiện hành, cập nhật mã, test và triển khai lại.
+- Sau khi đổi model, smoke test lần hai nhận JSON nhưng thiếu trường `mode`. Hướng xử lý: chuyển từ JSON object mode sang JSON Schema đầy đủ và chuẩn hóa các metadata bất biến từ yêu cầu đầu vào.
+- Smoke test chiều ngược trả HTTP 200 nhưng lộ một ô mức độ không khớp đặc tả và một đáp số hệ phương trình chưa kiểm chứng. Hướng xử lý: dựng lại các ô ma trận tất định từ đặc tả, kiểm tra tổng điểm đề, và siết quy tắc tự giải/phép thế trong prompt.
+- Smoke test sau chuẩn hóa đã sửa đúng cells nhưng model bỏ một câu 3 điểm; API phát hiện và cảnh báo tổng đề chỉ 7 điểm. Hướng xử lý: tự động chạy một lượt repair có kiểm soát khi kiểm tra cấu trúc/điểm thất bại, rồi kiểm tra lại trước khi trả kết quả.
 - Lần cài devDependencies đầu tiên trả mã lỗi do pnpm chặn build script của `esbuild` và `workerd`. Đã thêm `pnpm.onlyBuiltDependencies` giới hạn đúng hai gói này; chờ chạy lại `pnpm install`.
 - Cách cấu hình trong `package.json` không còn được pnpm 11 đọc. Đã chuyển danh sách cho phép sang `pnpm-workspace.yaml` theo cảnh báo của công cụ.
 - `cf build` lần đầu dừng vì pnpm muốn xác nhận làm sạch `node_modules` trong môi trường không có TTY. Đã đặt `confirmModulesPurge: false`; không thay đổi danh sách gói được phép chạy build script.
@@ -48,12 +55,20 @@
 - Cloudflare Vite plugin vẫn được Vitest nạp qua `vite.config.ts` trước khi điều kiện binding có hiệu lực. Đã tạo `vitest.config.ts` độc lập cho các unit test thuần, không nạp plugin Cloudflare.
 - Lần mở preview giao diện qua cấu hình Cloudflare thất bại vì tiến trình không tương tác thiếu API token cho AI remote. Đã tạo `vite.preview.config.ts` chỉ phục vụ kiểm tra trực quan giao diện; production vẫn dùng cấu hình Cloudflare đầy đủ.
 
+- Smoke test sau repair đủ 4 câu/10 điểm nhưng phép tính độc lập phát hiện đáp số hệ phương trình của Llama 3.3 vẫn sai. Hướng xử lý: chuyển sang DeepSeek-R1 Distill Qwen 32B chuyên suy luận toán, giữ nguyên JSON Schema và lớp kiểm soát.
+- DeepSeek-R1 32B cũng đã bị Cloudflare ngừng ngày 2026-11-20 dù trang JSON Mode còn liệt kê. Hướng xử lý: chọn model suy luận còn hoạt động từ changelog/danh mục mới hơn và xác minh trực tiếp bằng smoke test.
+- Typecheck lần đầu với Qwen 3.8 thất bại vì gói type Cloudflare RC chưa cập nhật model mới công bố tháng 8/2026. Hướng xử lý: bọc `env.AI.run` bằng adapter kiểu tối thiểu tại một điểm; không thay đổi dữ liệu runtime hoặc tắt typecheck toàn dự án.
+- Qwen 3.8 ở reasoning `xhigh` vượt timeout inference Cloudflare (mã 3046). Hướng xử lý: hạ xuống `medium`, vẫn giữ self-check toán và repair có điều kiện để cân bằng độ chính xác/độ trễ.
+- Qwen 3.8 reasoning `medium` vẫn vượt timeout với JSON Schema đầy đủ. Hướng xử lý: dùng `low` và giới hạn 4.500 token; lớp kiểm tra/repair tiếp tục chặn đầu ra thiếu cấu trúc.
+- Qwen `low` phản hồi nhưng parser hiện chỉ đọc trường `response`; model mới có thể trả OpenAI-compatible `choices[].message.content`. Hướng xử lý: hỗ trợ cả hai envelope và JSON có/không có code fence.
+
 ## Decisions
 
 - Tệp Word/PDF được đọc trong trình duyệt để giảm rủi ro riêng tư và không phát sinh chi phí lưu trữ.
 - API chỉ nhận văn bản đã trích xuất, có giới hạn kích thước và không ghi vào cơ sở dữ liệu.
 - Tên Worker dự kiến: `cv7991-studio`; tên miền miễn phí dự kiến: `cv7991-studio.<workers-subdomain>.workers.dev`.
 - Kết quả sinh ra theo JSON schema rồi được trình bày và tải xuống Word ngay trên trình duyệt.
+- Model production đang thử nghiệm cuối: `@cf/qwen/qwen3.8-27b` với reasoning `low`, giới hạn 4.500 token; đây là model Cloudflare khuyến nghị thay cho nhóm bị ngừng ngày 2026-11-20.
 
 ## Next
 
