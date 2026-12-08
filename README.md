@@ -1,43 +1,42 @@
-# CV7991 Studio
+# Khảo thí Studio
 
-Ứng dụng hỗ trợ giáo viên tạo ma trận, bảng đặc tả và đề kiểm tra theo cấu trúc tham chiếu Công văn số 7991/BGDĐT-GDTrH.
+Ứng dụng hỗ trợ giáo viên Tiểu học, THCS và THPT tạo, đối soát đề kiểm tra, ma trận và bản đặc tả theo hồ sơ quy định tương ứng.
 
-- Bản dùng thử: <https://cv7991-studio.vndoc-reports-094bdb.workers.dev>
+- Ứng dụng: <https://cv7991-studio.vndoc-reports-094bdb.workers.dev>
 - Repository: <https://github.com/vndoc69/cv7991-studio>
+
+## Hai hồ sơ chuyên môn
+
+- **THCS/THPT:** cấu trúc tham chiếu Công văn 7991/BGDĐT-GDTrH; ba mức Biết – Hiểu – Vận dụng; bốn dạng MC, Đúng–Sai, trả lời ngắn, tự luận.
+- **Tiểu học:** Thông tư 27/2020/TT-BGDĐT đã được sửa đổi bởi Thông tư 89/2026/TT-BGDĐT; ba mức M1 – M2 – M3; dạng câu linh hoạt theo môn và lứa tuổi; thang điểm 10, điểm cuối không dùng số thập phân.
 
 ## Tính năng
 
-- Đọc DOCX/PDF ngay trên trình duyệt; không lưu tệp nguồn.
-- Đề thi → ma trận + bảng đặc tả.
-- Ma trận/bảng đặc tả → đề thi + đáp án + hướng dẫn chấm.
-- Phân loại bốn dạng thức và ba mức độ nhận thức.
-- Xuất Word A3 ngang và JSON để chỉnh sửa/lưu trữ.
-- Cảnh báo khi tổng điểm lệch hoặc tài liệu nguồn mơ hồ.
+- Đọc DOCX theo đoạn/bảng và PDF theo dòng ngay trên trình duyệt; OCR trang PDF scan khi cần.
+- Đề → ma trận + bản đặc tả; ma trận/bản đặc tả → đề + đáp án + hướng dẫn chấm.
+- Gói năng lực và quy tắc riêng cho Toán, Ngữ văn/Tiếng Việt, Ngoại ngữ, Khoa học tự nhiên, Lịch sử–Địa lí, Tin học, Công nghệ, GDCD/Đạo đức.
+- Kiểm tra chéo tổng điểm, mức độ, dạng câu, mã câu, ánh xạ đề–đặc tả, phương án MC và 4 ý Đúng–Sai.
+- Một lượt AI sửa có kiểm soát; kết quả còn lỗi bắt buộc bị khóa xuất bản chính thức.
+- Trình sửa JSON nâng cao và checklist bốn bước để giáo viên xác nhận.
+- Xuất Word: đề/đáp án A4, ma trận/bản đặc tả A3, phiếu kiểm soát và chữ ký duyệt; xuất JSON để lưu trữ.
+- API có runtime schema, giới hạn tần suất, giới hạn kích thước, chống prompt injection và security headers.
 
 ## Kiến trúc
 
-- React + Vite cho giao diện.
-- Mammoth và PDF.js để trích xuất văn bản tại máy người dùng.
-- Cloudflare Worker cho API.
-- Workers AI với JSON mode để tạo cấu trúc tài liệu.
-- Workers Static Assets phục vụ SPA và tên miền `workers.dev` miễn phí.
+- React + Vite; Cloudflare Worker + Static Assets.
+- PDF.js, fflate và Tesseract.js xử lý tệp ở trình duyệt.
+- Workers AI: Qwen 3.8 27B làm model chính, Gemma 4 26B A4B dự phòng; JSON Schema + Zod.
+- Không có cơ sở dữ liệu. Tệp gốc không được tải lên; chỉ văn bản đã trích xuất được gửi đến Workers AI. Không tải dữ liệu cá nhân của học sinh.
 
-## Chạy cục bộ
+## Chạy và kiểm tra
 
-Yêu cầu Node.js 22.18 trở lên.
+Yêu cầu Node.js 22.18+ và pnpm.
 
 ```bash
 corepack enable
 pnpm install
-pnpm run dev
-```
-
-Workers AI dùng binding từ tài khoản Cloudflare kể cả khi phát triển cục bộ và có tính vào hạn mức sử dụng.
-
-## Kiểm tra
-
-```bash
 pnpm run check
+pnpm run dev
 ```
 
 ## Triển khai
@@ -46,17 +45,13 @@ pnpm run check
 pnpm run deploy
 ```
 
-Cloudflare Workers Builds đã kết nối với nhánh `main`: mỗi commit mới tự chạy `pnpm run check` và `pnpm run deploy`. Mã nguồn không chứa khóa bí mật; token triển khai do Cloudflare quản lý ngoài repository.
+Cloudflare Workers Builds đã kết nối nhánh `main`: mỗi commit tự chạy `pnpm run check` rồi `pnpm run deploy`. Không có token trong repository.
 
-## Trạng thái và bàn giao
+## Hồ sơ vận hành
 
-- [PROJECT_STATE.md](PROJECT_STATE.md)
-- [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md)
-- [docs/HANDOFF.md](docs/HANDOFF.md)
+- [Trạng thái dự án](PROJECT_STATE.md)
+- [Nhật ký](docs/PROJECT_LOG.md)
+- [Bàn giao](docs/HANDOFF.md)
+- [Độ tin cậy chuyên môn và giới hạn](docs/PROFESSIONAL_RELIABILITY.md)
 
-Sau mỗi việc hoàn thành hoặc thất bại, cập nhật trạng thái và thêm mục mới vào nhật ký.
-
-## Lưu ý chuyên môn
-
-Ứng dụng là công cụ hỗ trợ soạn thảo. Giáo viên phải duyệt phạm vi kiến thức, công thức, dữ kiện, đáp án, mức độ nhận thức và thang điểm trước khi sử dụng chính thức.
-
+Ứng dụng và kiểm định tự động chỉ hỗ trợ soạn thảo. Giáo viên/tổ chuyên môn vẫn chịu trách nhiệm duyệt chương trình, kiến thức, ngữ liệu, đáp án, điểm và định dạng trước khi sử dụng chính thức.

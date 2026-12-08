@@ -211,3 +211,20 @@ Nhật ký chỉ thêm mới. Mỗi mục ghi thời gian theo múi giờ Asia/H
 - Xác minh sau deploy: trang chủ HTTP 200; `/api/health` HTTP 200 và trả model `@cf/qwen/qwen3.8-27b`.
 - Dự án chuyển sang trạng thái `COMPLETE`.
 
+## 2026-12-08 15:20 — Khởi động nâng cấp đa cấp học
+
+- Người dùng yêu cầu tự động triển khai toàn bộ các khuyến nghị sau rà soát độ tin cậy.
+- Phạm vi: policy engine theo văn bản hiện hành, Tiểu học TT27/TT89, gói môn học, đọc tài liệu, đối soát, Word chuẩn, quy trình giáo viên duyệt, bảo mật, kiểm thử và triển khai production.
+- Trạng thái chuyển sang `IN_PROGRESS`; không xóa hoặc thay thế lịch sử production trước đó.
+
+## 2026-12-08 15:40 — Hoàn tất lõi nâng cấp đa cấp học
+
+- Thêm policy engine `2026.12`: trung học theo CV 7991/TT22–TT89 và Tiểu học theo TT27–TT89, dùng riêng M1–M3.
+- Thêm gói năng lực/quy tắc cho nhiều môn; tài liệu nguồn được coi là dữ liệu không tin cậy về chỉ dẫn để chống prompt injection.
+- Bộ đọc mới giữ đoạn/bảng DOCX, sắp dòng PDF, cảnh báo công thức/hình và OCR trang scan.
+- Thêm Zod runtime schema, kiểm định chéo điểm/mức/dạng/mã câu/ánh xạ/MC/Đúng–Sai, model dự phòng và khóa Word đã duyệt khi còn lỗi.
+- Word được tách đề/đáp án A4 và ma trận/bản đặc tả A3, có phiếu kiểm soát/chữ ký; UI có sửa JSON và checklist bốn bước.
+- Thêm Rate Limiting binding, security headers, cảnh báo quyền riêng tư; `pnpm run check` đạt và 8/8 test qua.
+- Kiểm tra giao diện desktop đạt; chuyển sang hồ sơ Tiểu học tự đổi căn cứ, lớp 1–5 và thời lượng 40 phút.
+- Inference qua dev remote bị timeout/malformed; đã thêm Qwen chính + Gemma dự phòng cả lỗi gọi và lỗi schema. Bước tiếp theo: đẩy GitHub, theo dõi Workers Builds và smoke production hai hồ sơ.
+

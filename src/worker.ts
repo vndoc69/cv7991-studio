@@ -1,26 +1,28 @@
 import { buildPrompt, GENERATION_JSON_SCHEMA } from "./prompt";
-import { auditResult, parseGenerationResult, reconcileResult, structuralIssues } from "./lib/result";
+import { finalizeResult, parseGenerationResult, structuralIssues } from "./lib/result";
+import { getPolicy, POLICY_VERSION } from "./policy";
+import { generateRequestSchema } from "./schema";
 import type { GenerateRequest } from "./types";
 
-const MODEL = "@cf/qwen/qwen3.8-27b";
-const MAX_TEXT_LENGTH = 45_000;
+const MODELS = ["@cf/qwen/qwen3.8-27b", "@cf/google/gemma-4-26b-a4b-it"] as const;
 
-function json(data: unknown, status = 200): Response {
+function json(data: unknown, status = 200, extraHeaders?: HeadersInit): Response {
   return Response.json(data, {
     status,
     headers: {
       "Cache-Control": "no-store",
       "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+      "Cross-Origin-Resource-Policy": "same-origin",
+      "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",
+      ...extraHeaders,
     },
   });
 }
 
 function parseJsonText(value: string): unknown {
   const cleaned = value.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-  try {
-    return JSON.parse(cleaned);
-  } catch {
+  try { return JSON.parse(cleaned); } catch {
     const start = cleaned.indexOf("{");
     const end = cleaned.lastIndexOf("}");
     if (start >= 0 && end > start) return JSON.parse(cleaned.slice(start, end + 1));
@@ -28,105 +30,114 @@ function parseJsonText(value: string): unknown {
   }
 }
 
-function readAiResponse(value: unknown): unknown {
-  if (typeof value === "string") return parseJsonText(value);
-  if (typeof value === "object" && value !== null && "response" in value) {
-    const response = (value as { response: unknown }).response;
-    return typeof response === "string" ? parseJsonText(response) : response;
-  }
-  if (typeof value === "object" && value !== null && "choices" in value) {
-    const choices = (value as { choices: unknown }).choices;
-    if (Array.isArray(choices) && choices.length && isRecord(choices[0]) && isRecord(choices[0].message)) {
-      const content = choices[0].message.content;
-      return typeof content === "string" ? parseJsonText(content) : content;
-    }
-  }
-  return value;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readAiResponse(value: unknown): unknown {
+  if (typeof value === "string") return parseJsonText(value);
+  if (isRecord(value) && "response" in value) return typeof value.response === "string" ? parseJsonText(value.response) : value.response;
+  if (isRecord(value) && Array.isArray(value.choices) && value.choices.length && isRecord(value.choices[0]) && isRecord(value.choices[0].message)) {
+    const content = value.choices[0].message.content;
+    return typeof content === "string" ? parseJsonText(content) : content;
+  }
+  return value;
 }
 
 function normalizeAiResult(value: unknown, input: GenerateRequest): unknown {
   const unwrapped = isRecord(value) && isRecord(value.result) ? value.result : value;
   if (!isRecord(unwrapped)) return unwrapped;
   const metadata = isRecord(unwrapped.metadata) ? unwrapped.metadata : {};
+  const policy = getPolicy(input.framework);
   return {
     ...unwrapped,
     mode: input.mode,
+    framework: input.framework,
     metadata: {
       ...metadata,
-      subject: typeof metadata.subject === "string" ? metadata.subject : input.subject,
-      grade: typeof metadata.grade === "string" ? metadata.grade : input.grade,
-      duration: Number(metadata.duration) || input.duration,
-      totalScore: Number(metadata.totalScore) || 10,
+      subject: input.subject,
+      grade: input.grade,
+      duration: input.duration,
+      totalScore: 10,
+      assessmentPeriod: input.assessmentPeriod,
+      bookSeries: input.bookSeries || "",
+      regulations: policy.regulations,
+      policyVersion: POLICY_VERSION,
     },
     warnings: Array.isArray(unwrapped.warnings) ? unwrapped.warnings : [],
   };
 }
 
-function validateRequest(value: unknown): GenerateRequest {
-  if (typeof value !== "object" || value === null) throw new Error("Dữ liệu gửi lên không hợp lệ.");
-  const body = value as Partial<GenerateRequest>;
-  if (body.mode !== "exam-to-matrix" && body.mode !== "matrix-to-exam") throw new Error("Chế độ xử lý không hợp lệ.");
-  if (typeof body.sourceText !== "string" || body.sourceText.trim().length < 100) throw new Error("Tài liệu nguồn quá ngắn hoặc chưa được trích xuất.");
-  if (body.sourceText.length > MAX_TEXT_LENGTH) throw new Error(`Văn bản vượt quá ${MAX_TEXT_LENGTH.toLocaleString("vi-VN")} ký tự.`);
-  if (typeof body.subject !== "string" || typeof body.grade !== "string") throw new Error("Thiếu môn học hoặc lớp.");
-  const duration = Number(body.duration);
-  if (!Number.isFinite(duration) || duration < 15 || duration > 240) throw new Error("Thời lượng phải từ 15 đến 240 phút.");
-  return { ...body, duration } as GenerateRequest;
+function requestError(error: unknown): string {
+  if (error && typeof error === "object" && "issues" in error && Array.isArray(error.issues)) {
+    return error.issues.slice(0, 5).map((issue: { path?: unknown[]; message?: string }) => `${issue.path?.join(".") || "dữ liệu"}: ${issue.message}`).join("; ");
+  }
+  return error instanceof Error ? error.message : "Lỗi không xác định";
+}
+
+async function runStructured(
+  runAi: (model: string, options: Record<string, unknown>) => Promise<unknown>,
+  options: Record<string, unknown>,
+  input: GenerateRequest,
+): Promise<{ result: ReturnType<typeof finalizeResult>; model: string }> {
+  let lastError: unknown;
+  for (const model of MODELS) {
+    try {
+      const response = await runAi(model, options);
+      const result = finalizeResult(parseGenerationResult(normalizeAiResult(readAiResponse(response), input)));
+      return { result, model };
+    }
+    catch (error) { lastError = error; console.warn(JSON.stringify({ message: "model_fallback", model, error: requestError(error) })); }
+  }
+  throw lastError;
+}
+
+async function rateLimit(request: Request, env: Env): Promise<boolean> {
+  const clientId = request.headers.get("x-client-id")?.slice(0, 80);
+  const fallback = request.headers.get("cf-connecting-ip") || "anonymous";
+  const key = clientId && /^[a-zA-Z0-9-]{16,80}$/.test(clientId) ? `device:${clientId}` : `network:${fallback}`;
+  const result = await env.RATE_LIMITER.limit({ key });
+  return result.success;
 }
 
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/api/health") return json({ status: "ok", service: "cv7991-studio", model: MODEL });
+    if (url.pathname === "/api/health") return json({ status: "ok", service: "khao-thi-studio", models: MODELS, policyVersion: POLICY_VERSION });
     if (url.pathname !== "/api/generate") return json({ error: "Không tìm thấy API." }, 404);
-    if (request.method !== "POST") return json({ error: "Chỉ hỗ trợ POST." }, 405);
+    if (request.method !== "POST") return json({ error: "Chỉ hỗ trợ POST." }, 405, { Allow: "POST" });
+    if (!(await rateLimit(request, env))) return json({ error: "Bạn đã gửi quá nhiều yêu cầu. Vui lòng chờ khoảng một phút rồi thử lại." }, 429, { "Retry-After": "60" });
     const declaredLength = Number(request.headers.get("content-length") || 0);
     if (declaredLength > 500_000) return json({ error: "Yêu cầu vượt quá giới hạn kích thước." }, 413);
+
     const requestId = crypto.randomUUID();
     try {
-      const input = validateRequest(await request.json());
-      console.log(JSON.stringify({ message: "generation_started", requestId, mode: input.mode, sourceLength: input.sourceText.length }));
+      const input = generateRequestSchema.parse(await request.json()) as GenerateRequest;
+      console.log(JSON.stringify({ message: "generation_started", requestId, framework: input.framework, mode: input.mode, sourceLength: input.sourceText.length }));
       const messages = buildPrompt(input);
       const runAi = env.AI.run.bind(env.AI) as unknown as (model: string, options: Record<string, unknown>) => Promise<unknown>;
-      let response = await runAi(MODEL, {
-        messages,
-        response_format: { type: "json_schema", json_schema: GENERATION_JSON_SCHEMA },
-        temperature: 0.2,
-        reasoning_effort: "low",
-        max_tokens: 4500,
-      });
-      let result = reconcileResult(parseGenerationResult(normalizeAiResult(readAiResponse(response), input)));
+      const options = { response_format: { type: "json_schema", json_schema: GENERATION_JSON_SCHEMA }, temperature: 0.15, reasoning_effort: "low", max_tokens: 4500 };
+      let inference = await runStructured(runAi, { messages, ...options }, input);
+      let result = inference.result;
       const firstIssues = structuralIssues(result);
       if (firstIssues.length) {
         console.warn(JSON.stringify({ message: "generation_repair_started", requestId, issues: firstIssues }));
-        response = await runAi(MODEL, {
-          messages: [
-            ...messages,
-            { role: "assistant", content: JSON.stringify(result) },
-            {
-              role: "user",
-              content: `Kết quả trên chưa đạt kiểm tra bắt buộc: ${firstIssues.join(" | ")}. Hãy sửa và trả lại TOÀN BỘ JSON. Không được bỏ bất kỳ dòng đặc tả hoặc câu hỏi nào; tự giải và kiểm chứng lại mọi đáp án; tổng điểm từng bảng và đề phải đúng 10.`,
-            },
-          ],
-          response_format: { type: "json_schema", json_schema: GENERATION_JSON_SCHEMA },
-          temperature: 0.1,
-          reasoning_effort: "low",
-          max_tokens: 4500,
-        });
-        result = reconcileResult(parseGenerationResult(normalizeAiResult(readAiResponse(response), input)));
+        inference = await runStructured(runAi, {
+          messages: [...messages, { role: "assistant", content: JSON.stringify(result) }, {
+            role: "user",
+            content: `Bản trên chưa qua kiểm định: ${firstIssues.join(" | ")}. Sửa toàn bộ JSON. Giữ đủ dòng/câu, tự giải lại đáp án, ánh xạ từng câu và bảo đảm mọi tổng điểm bằng 10. Chỉ trả JSON.`,
+          }],
+          ...options,
+          temperature: 0.05,
+        }, input);
+        result = inference.result;
       }
-      result.warnings = auditResult(result);
-      console.log(JSON.stringify({ message: "generation_completed", requestId, matrixRows: result.matrix.length, specificationRows: result.specification.length }));
+      console.log(JSON.stringify({ message: "generation_completed", requestId, model: inference.model, audit: result.audit?.status, matrixRows: result.matrix.length, specificationRows: result.specification.length }));
       return json({ requestId, result });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Lỗi không xác định";
+      const message = requestError(error);
       console.error(JSON.stringify({ message: "generation_failed", requestId, error: message }));
       return json({ requestId, error: message }, 422);
     }
   },
 } satisfies ExportedHandler<Env>;
-

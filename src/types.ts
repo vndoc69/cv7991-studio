@@ -1,12 +1,12 @@
 export type GenerationMode = "exam-to-matrix" | "matrix-to-exam";
-export type CognitiveLevel = "B" | "H" | "VD";
-export type QuestionFormat = "MC" | "TF" | "SA" | "ER";
+export type AssessmentFramework = "secondary-7991" | "primary-tt27";
+export type CognitiveLevel = "B" | "H" | "VD" | "M1" | "M2" | "M3";
+export type QuestionFormat = "MC" | "TF" | "SA" | "ER" | "MATCH" | "FILL" | "ORAL" | "PRACTICAL";
 
 export type MatrixCellKey =
-  | "mc_b" | "mc_h" | "mc_vd"
-  | "tf_b" | "tf_h" | "tf_vd"
-  | "sa_b" | "sa_h" | "sa_vd"
-  | "er_b" | "er_h" | "er_vd";
+  | "mc_b" | "mc_h" | "mc_vd" | "tf_b" | "tf_h" | "tf_vd"
+  | "sa_b" | "sa_h" | "sa_vd" | "er_b" | "er_h" | "er_vd"
+  | "tn_m1" | "tn_m2" | "tn_m3" | "tl_m1" | "tl_m2" | "tl_m3";
 
 export interface MatrixRow {
   no: number;
@@ -27,12 +27,14 @@ export interface SpecificationRow {
   level: CognitiveLevel;
   questionIds: string;
   points: number;
+  sourceEvidence?: string;
 }
 
 export interface ExamQuestion {
   id: string;
   prompt: string;
   options?: string[];
+  statements?: string[];
   answer: string;
   rubric?: string;
   points: number;
@@ -48,8 +50,21 @@ export interface ExamSection {
   questions: ExamQuestion[];
 }
 
+export interface AuditCheck {
+  code: string;
+  label: string;
+  status: "pass" | "warning" | "error";
+  detail: string;
+}
+
+export interface AutomatedAudit {
+  status: "pass" | "needs-review" | "blocked";
+  checks: AuditCheck[];
+}
+
 export interface GenerationResult {
   mode: GenerationMode;
+  framework: AssessmentFramework;
   title: string;
   sourceSummary: string;
   metadata: {
@@ -57,6 +72,10 @@ export interface GenerationResult {
     grade: string;
     duration: number;
     totalScore: number;
+    assessmentPeriod: string;
+    bookSeries: string;
+    regulations: string[];
+    policyVersion: string;
   };
   matrix: MatrixRow[];
   specification: SpecificationRow[];
@@ -66,14 +85,19 @@ export interface GenerationResult {
     sections: ExamSection[];
   };
   warnings: string[];
+  audit?: AutomatedAudit;
 }
 
 export interface GenerateRequest {
   mode: GenerationMode;
+  framework: AssessmentFramework;
   sourceText: string;
   subject: string;
   grade: string;
   duration: number;
+  assessmentPeriod: string;
+  bookSeries?: string;
+  curriculumReference?: string;
   additionalInstructions?: string;
 }
 
@@ -82,3 +106,8 @@ export interface GenerateResponse {
   result: GenerationResult;
 }
 
+export interface ExtractionResult {
+  text: string;
+  warnings: string[];
+  fileReports: Array<{ name: string; pages?: number; characters: number; ocrPages: number }>;
+}

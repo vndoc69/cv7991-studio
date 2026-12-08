@@ -6,11 +6,15 @@ export default defineConfig(({ mode }) => {
   return {
     worker: {
       name: "cv7991-studio",
-      compatibilityDate: "2026-12-08",
+      compatibilityDate: "2026-11-23",
       compatibilityFlags: ["nodejs_compat"],
       entrypoint,
       env: {
         AI: bindings.ai({ dev: { remote: !isTest } }),
+        RATE_LIMITER: bindings.rateLimit({
+          namespace: "7991001",
+          simple: { limit: 8, period: 60 },
+        }),
       },
       assets: {
         notFoundHandling: "single-page-application",

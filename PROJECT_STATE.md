@@ -3,9 +3,9 @@
 ## Current
 
 - Mục tiêu: xây dựng và triển khai ứng dụng tạo đề thi, ma trận và bảng đặc tả theo Công văn 7991.
-- Giai đoạn hiện tại: vận hành bản production.
-- Trạng thái tổng: `COMPLETE`.
-- Cập nhật gần nhất: 2026-12-08 14:45 (Asia/Ho_Chi_Minh).
+- Giai đoạn hiện tại: nâng cấp production đa cấp học và tăng độ tin cậy chuyên môn.
+- Trạng thái tổng: `IN_PROGRESS`.
+- Cập nhật gần nhất: 2026-12-08 15:40 (Asia/Ho_Chi_Minh).
 
 ## Completed
 
@@ -38,6 +38,16 @@
 - [x] Tạo repository GitHub và đẩy mã nguồn.
 - [x] Triển khai Cloudflare và xác nhận URL công khai.
 - [x] Cấu hình Workers Builds cho nhánh `main` và chuẩn bị commit kích hoạt build đầu tiên.
+- [x] Tạo policy engine có phiên bản cho THCS–THPT và Tiểu học.
+- [x] Thêm hồ sơ Tiểu học theo TT27/2020 đã sửa đổi bởi TT89/2026.
+- [x] Tách gói năng lực/quy tắc theo môn học; bỏ hard-code năng lực Toán cho mọi môn.
+- [x] Nâng bộ đọc DOCX/PDF để giữ bảng, nhận biết công thức/ảnh và OCR tài liệu scan.
+- [x] Mở rộng đối soát cấu trúc, ánh xạ câu hỏi, đáp án và phân phối điểm/mức độ.
+- [x] Xuất Word theo từng framework, tách đề A4 và ma trận/đặc tả A3.
+- [x] Thêm màn hình chỉnh sửa, checklist giáo viên duyệt và khóa xuất bản chính thức.
+- [x] Tăng bảo vệ API, quyền riêng tư, chống prompt injection và giới hạn lạm dụng.
+- [x] Mở rộng unit/regression test lên 8 ca và kiểm tra trực quan desktop/chuyển hồ sơ Tiểu học.
+- [ ] Đẩy GitHub, theo dõi Workers Builds và smoke test production hai cấp học.
 
 ## Failed / blocked
 
@@ -67,19 +77,22 @@
 - Qwen `low` phản hồi nhưng parser hiện chỉ đọc trường `response`; model mới có thể trả OpenAI-compatible `choices[].message.content`. Hướng xử lý: hỗ trợ cả hai envelope và JSON có/không có code fence.
 - Lượt Workers Builds đầu tiên dừng ở `pnpm install --frozen-lockfile` vì `pnpm-workspace.yaml` chưa có trường `packages`. Hướng xử lý: khai báo workspace gốc bằng `packages: [\".\"]`, chạy lại kiểm tra cục bộ và đẩy commit sửa lỗi.
 
+- Dev server remote AI trong lần nâng cấp trả timeout/malformed JSON khi gọi inference dài. Hướng xử lý: giữ Qwen 3.8 đã smoke production thành công làm model chính, thêm Gemma 4 làm dự phòng cả khi model lỗi hoặc JSON sai schema, và xác minh lại trực tiếp trên production sau deploy.
+
 ## Decisions
 
 - Tệp Word/PDF được đọc trong trình duyệt để giảm rủi ro riêng tư và không phát sinh chi phí lưu trữ.
 - API chỉ nhận văn bản đã trích xuất, có giới hạn kích thước và không ghi vào cơ sở dữ liệu.
 - Tên Worker dự kiến: `cv7991-studio`; tên miền miễn phí dự kiến: `cv7991-studio.<workers-subdomain>.workers.dev`.
 - Kết quả sinh ra theo JSON schema rồi được trình bày và tải xuống Word ngay trên trình duyệt.
-- Model production đang thử nghiệm cuối: `@cf/qwen/qwen3.8-27b` với reasoning `low`, giới hạn 4.500 token; đây là model Cloudflare khuyến nghị thay cho nhóm bị ngừng ngày 2026-11-20.
+- Model chính: `@cf/qwen/qwen3.8-27b`; dự phòng: `@cf/google/gemma-4-26b-a4b-it`; mỗi kết quả đều qua Zod, đối soát và tối đa một lượt repair.
+- Chỉ cho phép Word “đã duyệt” khi kiểm định không `blocked` và giáo viên xác nhận đủ bốn mục; Word dự thảo luôn ghi rõ trạng thái.
 
 ## Next
 
-1. Theo dõi hạn mức Workers AI và lỗi trong Observability khi đưa vào sử dụng thật.
-2. Bổ sung OCR cho PDF ảnh nếu giáo viên có nhu cầu.
-3. Mở rộng rubric/chương trình môn khác sau khi có bộ tài liệu gốc đã được thẩm định.
+1. Hoàn tất các hạng mục nâng cấp đang thực hiện.
+2. Chạy bộ kiểm tra và corpus mẫu cho THCS–THPT, Tiểu học.
+3. Triển khai production và cập nhật bàn giao cuối.
 
 ## Handoff
 
