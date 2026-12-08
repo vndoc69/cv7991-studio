@@ -182,3 +182,17 @@ Nhật ký chỉ thêm mới. Mỗi mục ghi thời gian theo múi giờ Asia/H
 - Nguyên nhân tích hợp có khả năng cao: model mới dùng envelope OpenAI-compatible `choices[].message.content`, trong khi parser cũ chỉ đọc `response`.
 - Khắc phục: hỗ trợ cả hai envelope, đồng thời đọc JSON thuần hoặc JSON nằm trong code fence.
 
+## 2026-12-08 14:40 — Smoke test Qwen hai chiều đạt
+
+- Bản production Qwen reasoning `low` với parser mới trả HTTP 200 cho cả hai chiều.
+- Chiều ma trận/đặc tả → đề trả đủ 4 câu và 10 điểm; ma trận có điểm từng dòng 2–2–3–3.
+- Kiểm tra toán độc lập đạt: nghiệm phương trình 2 và 3; biểu thức căn `6√2`; đường cao tam giác 6–8–10 bằng 4,8; hệ phương trình có nghiệm `x=13`, `y=8` và thế lại đúng.
+- Các cảnh báo còn lại chỉ phản ánh chương/chủ đề trong tài liệu nguồn chưa gán rõ, không phải lỗi cấu trúc.
+
+## 2026-12-08 14:45 — Kết nối GitHub với Workers Builds
+
+- Cloudflare đã kết nối repository `vndoc69/cv7991-studio`, nhánh production `main`.
+- Build command: `pnpm run check`; deploy command: `pnpm run deploy`; preview builds tắt.
+- Cloudflare xác nhận kết nối thành công và chờ commit mới để chạy lượt build đầu tiên.
+- Tiếp theo: commit bộ tài liệu bàn giao này lên `main`, theo dõi build và xác minh URL production.
+

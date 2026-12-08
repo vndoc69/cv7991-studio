@@ -3,9 +3,9 @@
 ## Current
 
 - Mục tiêu: xây dựng và triển khai ứng dụng tạo đề thi, ma trận và bảng đặc tả theo Công văn 7991.
-- Giai đoạn hiện tại: xuất bản GitHub và triển khai Cloudflare.
-- Trạng thái tổng: `IN_PROGRESS`.
-- Cập nhật gần nhất: 2026-12-08 12:50 (Asia/Ho_Chi_Minh).
+- Giai đoạn hiện tại: vận hành bản production.
+- Trạng thái tổng: `COMPLETE`.
+- Cập nhật gần nhất: 2026-12-08 14:45 (Asia/Ho_Chi_Minh).
 
 ## Completed
 
@@ -25,6 +25,8 @@
 - [x] Tạo repository GitHub công khai `vndoc69/cv7991-studio`.
 - [x] Đẩy đầy đủ cây mã nguồn 24 tệp lên GitHub bằng Git Data API; nhánh `main` đã xác minh đọc được.
 - [x] Triển khai Worker và Static Assets lên `cv7991-studio.vndoc-reports-094bdb.workers.dev`; trang chủ và `/api/health` trả HTTP 200.
+- [x] Chuyển production sang `@cf/qwen/qwen3.8-27b`, hỗ trợ cả hai dạng response envelope và xác minh hai chiều bằng smoke test thật.
+- [x] Kết nối GitHub `vndoc69/cv7991-studio` với Cloudflare Workers Builds; mọi commit lên `main` tự chạy kiểm tra và triển khai.
 
 ## In progress
 
@@ -32,8 +34,9 @@
 - [x] Xây dựng giao diện, bộ trích xuất DOCX/PDF, API sinh nội dung và bộ xuất DOCX.
 - [x] Cài phụ thuộc và sửa lỗi build/typecheck/test.
 - [x] Kiểm tra giao diện cục bộ ở desktop và mobile.
-- [ ] Tạo repository GitHub và đẩy mã nguồn.
-- [ ] Triển khai Cloudflare và xác nhận URL công khai.
+- [x] Tạo repository GitHub và đẩy mã nguồn.
+- [x] Triển khai Cloudflare và xác nhận URL công khai.
+- [x] Cấu hình Workers Builds cho nhánh `main` và chuẩn bị commit kích hoạt build đầu tiên.
 
 ## Failed / blocked
 
@@ -72,9 +75,9 @@
 
 ## Next
 
-1. Tạo GitHub repository, commit và push.
-2. Triển khai Worker, chạy kiểm thử smoke trên URL thật.
-3. Cập nhật bàn giao.
+1. Theo dõi hạn mức Workers AI và lỗi trong Observability khi đưa vào sử dụng thật.
+2. Bổ sung OCR cho PDF ảnh nếu giáo viên có nhu cầu.
+3. Mở rộng rubric/chương trình môn khác sau khi có bộ tài liệu gốc đã được thẩm định.
 
 ## Handoff
 

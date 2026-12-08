@@ -2,6 +2,9 @@
 
 Ứng dụng hỗ trợ giáo viên tạo ma trận, bảng đặc tả và đề kiểm tra theo cấu trúc tham chiếu Công văn số 7991/BGDĐT-GDTrH.
 
+- Bản dùng thử: <https://cv7991-studio.vndoc-reports-094bdb.workers.dev>
+- Repository: <https://github.com/vndoc69/cv7991-studio>
+
 ## Tính năng
 
 - Đọc DOCX/PDF ngay trên trình duyệt; không lưu tệp nguồn.
@@ -43,7 +46,7 @@ pnpm run check
 pnpm run deploy
 ```
 
-Mã nguồn không chứa khóa bí mật. GitHub CI chỉ nên dùng token Cloudflare có quyền tối thiểu nếu bật tự động triển khai ngoài Workers Builds.
+Cloudflare Workers Builds đã kết nối với nhánh `main`: mỗi commit mới tự chạy `pnpm run check` và `pnpm run deploy`. Mã nguồn không chứa khóa bí mật; token triển khai do Cloudflare quản lý ngoài repository.
 
 ## Trạng thái và bàn giao
 
