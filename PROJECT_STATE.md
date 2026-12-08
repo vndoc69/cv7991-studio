@@ -27,6 +27,7 @@
 - [x] Triển khai Worker và Static Assets lên `cv7991-studio.vndoc-reports-094bdb.workers.dev`; trang chủ và `/api/health` trả HTTP 200.
 - [x] Chuyển production sang `@cf/qwen/qwen3.8-27b`, hỗ trợ cả hai dạng response envelope và xác minh hai chiều bằng smoke test thật.
 - [x] Kết nối GitHub `vndoc69/cv7991-studio` với Cloudflare Workers Builds; mọi commit lên `main` tự chạy kiểm tra và triển khai.
+- [x] Sửa khai báo pnpm workspace; Workers Builds `b0e3fdf4-166a-423e-8fe5-a11481f99b63` hoàn tất thành công từ commit `e1b2388ba3a922d692ecbaf5e2c93fb5ce4342fa`; URL production và health đều HTTP 200.
 
 ## In progress
 

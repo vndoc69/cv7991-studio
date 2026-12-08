@@ -203,3 +203,11 @@ Nhật ký chỉ thêm mới. Mỗi mục ghi thời gian theo múi giờ Asia/H
 - Nguyên nhân: `pnpm-workspace.yaml` chỉ chứa chính sách build script, chưa khai báo gói workspace.
 - Khắc phục: thêm `packages: [\".\"]`, xác minh cài đặt frozen-lockfile và đẩy commit mới để Workers Builds tự chạy lại.
 
+## 2026-12-08 14:55 — Workers Builds và production đạt
+
+- Commit sửa lỗi trên GitHub: `e1b2388ba3a922d692ecbaf5e2c93fb5ce4342fa`.
+- Build `b0e3fdf4-166a-423e-8fe5-a11481f99b63` kết thúc với `build_outcome: success`.
+- Build tự cài phụ thuộc, chạy `pnpm run check` và `pnpm run deploy` theo cấu hình đã kết nối.
+- Xác minh sau deploy: trang chủ HTTP 200; `/api/health` HTTP 200 và trả model `@cf/qwen/qwen3.8-27b`.
+- Dự án chuyển sang trạng thái `COMPLETE`.
+

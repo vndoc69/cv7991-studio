@@ -7,7 +7,7 @@
 - Mã nguồn: <https://github.com/vndoc69/cv7991-studio>
 - Worker: `cv7991-studio`
 - Nhánh production: `main`
-- Production code trên GitHub: `5d13717973e44c65e8dfc0274f03fc72358419b1`
+- Commit đã được Workers Builds xác minh: `e1b2388ba3a922d692ecbaf5e2c93fb5ce4342fa`
 - Cloudflare Workers Builds đã kết nối GitHub; commit mới trên `main` tự chạy `pnpm run check` rồi `pnpm run deploy`.
 
 ## Chức năng đã bàn giao
@@ -30,6 +30,7 @@
 
 - `pnpm run check`: build đạt, typecheck đạt, Vitest 3/3 đạt.
 - Trang chủ và `/api/health`: HTTP 200.
+- Workers Builds `b0e3fdf4-166a-423e-8fe5-a11481f99b63`: `success`.
 - Đề → ma trận/đặc tả: HTTP 200, đủ 4 dòng, tổng 10 điểm.
 - Ma trận/đặc tả → đề: HTTP 200, đủ 4 câu, tổng 10 điểm.
 - Mẫu toán đã kiểm tra độc lập: phương trình bậc hai có nghiệm 2 và 3; biểu thức căn bằng `6√2`; tam giác 6–8–10 có đường cao 4,8; hệ phương trình cho nghiệm `x=13`, `y=8` và thế lại đúng.
