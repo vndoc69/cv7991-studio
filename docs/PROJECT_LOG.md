@@ -196,3 +196,10 @@ Nhật ký chỉ thêm mới. Mỗi mục ghi thời gian theo múi giờ Asia/H
 - Cloudflare xác nhận kết nối thành công và chờ commit mới để chạy lượt build đầu tiên.
 - Tiếp theo: commit bộ tài liệu bàn giao này lên `main`, theo dõi build và xác minh URL production.
 
+## 2026-12-08 14:50 — Workers Builds thiếu khai báo packages
+
+- Workers Builds nhận đúng commit `bf474651ba8c765b9dc68d9006a4db4a8d0075f0` nhưng dừng khi tự chạy `pnpm install --frozen-lockfile`.
+- Log: `ERROR packages field missing or empty`.
+- Nguyên nhân: `pnpm-workspace.yaml` chỉ chứa chính sách build script, chưa khai báo gói workspace.
+- Khắc phục: thêm `packages: [\".\"]`, xác minh cài đặt frozen-lockfile và đẩy commit mới để Workers Builds tự chạy lại.
+

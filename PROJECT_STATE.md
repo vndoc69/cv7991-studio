@@ -64,6 +64,7 @@
 - Qwen 3.8 ở reasoning `xhigh` vượt timeout inference Cloudflare (mã 3046). Hướng xử lý: hạ xuống `medium`, vẫn giữ self-check toán và repair có điều kiện để cân bằng độ chính xác/độ trễ.
 - Qwen 3.8 reasoning `medium` vẫn vượt timeout với JSON Schema đầy đủ. Hướng xử lý: dùng `low` và giới hạn 4.500 token; lớp kiểm tra/repair tiếp tục chặn đầu ra thiếu cấu trúc.
 - Qwen `low` phản hồi nhưng parser hiện chỉ đọc trường `response`; model mới có thể trả OpenAI-compatible `choices[].message.content`. Hướng xử lý: hỗ trợ cả hai envelope và JSON có/không có code fence.
+- Lượt Workers Builds đầu tiên dừng ở `pnpm install --frozen-lockfile` vì `pnpm-workspace.yaml` chưa có trường `packages`. Hướng xử lý: khai báo workspace gốc bằng `packages: [\".\"]`, chạy lại kiểm tra cục bộ và đẩy commit sửa lỗi.
 
 ## Decisions
 
