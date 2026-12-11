@@ -55,6 +55,22 @@ describe("runtime validation and reconciliation", () => {
     expect(result.matrix[0].percentage).toBe(100);
   });
 
+  it("does not double-count a specification row that only shares the matrix row number", () => {
+    const base = secondary({
+      matrix: [
+        { no: 1, topic: "A", unit: "U1", cells: emptyCells(), points: 4, percentage: 40 },
+        { no: 2, topic: "B", unit: "U2", cells: emptyCells(), points: 6, percentage: 60 },
+      ],
+      specification: [
+        { ...secondary().specification[0], no: 1, topic: "A", unit: "U1", questionIds: "C1", points: 2 },
+        { ...secondary().specification[0], no: 2, topic: "A", unit: "U1", questionIds: "C2", points: 2 },
+        { ...secondary().specification[0], no: 3, topic: "B", unit: "U2", questionIds: "C3", points: 6 },
+      ],
+    });
+    const result = reconcileResult(parseGenerationResult(base));
+    expect(result.matrix.map((row) => row.points)).toEqual([4, 6]);
+  });
+
   it("passes a structurally consistent secondary matrix", () => {
     const result = finalizeResult(parseGenerationResult(secondary()));
     expect(result.audit?.status).toBe("pass");

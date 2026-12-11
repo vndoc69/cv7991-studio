@@ -289,3 +289,11 @@ Nhật ký chỉ thêm mới. Mỗi mục ghi thời gian theo múi giờ Asia/H
 - `pnpm run check` đạt 18/18 test.
 - Bước tiếp theo: triển khai và lặp lại chiều Tin học production.
 
+## 2026-12-11 12:27 — Sửa cộng trùng điểm ma trận
+
+- Lượt Tin học sau phục hồi trả HTTP 200, đúng hồ sơ, đủ 8 câu; đặc tả và đề đều 10 điểm nhưng ma trận 13 điểm nên audit `blocked`.
+- Nguyên nhân tất định: đối soát dùng điều kiện “khớp topic+unit HOẶC trùng no”, khiến một dòng ở chủ đề khác nhưng trùng số thứ tự bị cộng thêm.
+- Sửa: nếu có khớp topic+unit thì chỉ dùng nhóm khớp chính xác; số thứ tự chỉ là fallback khi không có khớp nội dung.
+- Thêm regression test cho tình huống trùng số; `pnpm run check` đạt 19/19 test.
+- Bước tiếp theo: deploy và xác minh lại ba tổng điểm production.
+

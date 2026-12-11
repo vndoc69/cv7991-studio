@@ -48,9 +48,8 @@ export function reconcileResult(result: GenerationResult): GenerationResult {
   const matrix = result.matrix.map((row) => {
     const topic = comparable(row.topic);
     const unit = comparable(row.unit);
-    const related = result.specification.filter((spec) => (
-      (comparable(spec.topic) === topic && comparable(spec.unit) === unit) || spec.no === row.no
-    ));
+    const exact = result.specification.filter((spec) => comparable(spec.topic) === topic && comparable(spec.unit) === unit);
+    const related = exact.length ? exact : result.specification.filter((spec) => spec.no === row.no);
     if (!related.length) return { ...row, cells: { ...emptyCells(), ...row.cells } };
     const cells = emptyCells();
     for (const spec of related) {

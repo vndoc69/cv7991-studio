@@ -33,7 +33,7 @@
 - [x] Đối chiếu mẫu Công nghệ 3 Kết nối tri thức: giữ sáu nội dung HKI làm dấu vết nguồn, không biến cấu trúc 8 TN + 2 TL thành tỉ lệ pháp lý bắt buộc.
 - [x] Tự nhận diện nguồn Tin học/Công nghệ lớp 3, tự chọn đúng hồ sơ; chặn xuất Word đã duyệt khi môn chọn lệch nội dung nguồn.
 - [x] Điều chỉnh kiểm định phương án MC: Tiểu học tối thiểu 3, trung học tối thiểu 4; thêm làm sạch ảnh base64 trong Markdown.
-- [x] `pnpm run check` đạt: build, typecheck và 18/18 unit/regression test; có phục hồi tất định ma trận/đáp án câu mở.
+- [x] `pnpm run check` đạt: build, typecheck và 19/19 unit/regression test; đã chặn lỗi cộng trùng điểm do trùng số thứ tự.
 
 ## In progress
 
@@ -92,6 +92,7 @@
 - Schema rút gọn vẫn gặp đầu ra không thể phục hồi từ Qwen/Gemma. Khắc phục: với Tin học/Công nghệ Tiểu học, ưu tiên Llama 3.3 70B fast đang hoạt động và hỗ trợ JSON Mode; Qwen/Gemma vẫn là dự phòng. Các môn còn lại giữ Qwen chính để bảo toàn chất lượng suy luận đã kiểm chứng.
 - Llama vẫn chạm timeout ở ca tài liệu thật. Thử trực tiếp GPT‑OSS 120B qua Workers AI đạt JSON Schema trong khoảng 9 giây. Khắc phục cuối: Tin học/Công nghệ Tiểu học dùng GPT‑OSS chính và chỉ Llama dự phòng; không chạy nối tiếp Qwen/Gemma trong nhóm này.
 - Smoke chiều Tin học trả nhanh nhưng model bỏ mảng ma trận và để trống answer của câu thực hành/tự luận dù có rubric. Khắc phục: dựng khung ma trận từ đặc tả để đối soát lại; chỉ dùng rubric không rỗng làm đáp án câu ER/ORAL/PRACTICAL, còn thiếu rubric vẫn bị Zod chặn.
+- Lượt Tin học sau phục hồi trả HTTP 200, đủ 8 câu và đặc tả/đề 10 điểm nhưng audit chặn ma trận 13 điểm. Nguyên nhân: cộng thêm đặc tả tình cờ trùng số dòng. Khắc phục: ưu tiên khớp topic+unit; chỉ fallback theo số dòng khi không có khớp chính xác.
 
 ## Decisions
 
