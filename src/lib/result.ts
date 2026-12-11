@@ -72,12 +72,19 @@ function cellKeyFor(row: SpecificationRow): MatrixCellKey {
 
 export function reconcileResult(result: GenerationResult): GenerationResult {
   const totalScore = Number(result.metadata.totalScore) || 10;
+  const matrixKeyCounts = result.matrix.reduce((counts, row) => {
+    const key = `${comparable(row.topic)}\u0000${comparable(row.unit)}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    return counts;
+  }, new Map<string, number>());
   const matrix = result.matrix.map((row) => {
     const topic = comparable(row.topic);
     const unit = comparable(row.unit);
+    const duplicatedMatrixKey = (matrixKeyCounts.get(`${topic}\u0000${unit}`) ?? 0) > 1;
+    const numbered = result.specification.filter((spec) => spec.no === row.no);
     const exact = result.specification.filter((spec) => comparable(spec.topic) === topic && comparable(spec.unit) === unit);
     const grouped = result.specification.filter((spec) => comparable(spec.topic) === topic && unitIncludes(unit, spec.unit));
-    const related = exact.length ? exact : grouped.length ? grouped : result.specification.filter((spec) => spec.no === row.no);
+    const related = duplicatedMatrixKey && numbered.length ? numbered : exact.length ? exact : grouped.length ? grouped : numbered;
     if (!related.length) return { ...row, cells: { ...emptyCells(), ...row.cells } };
     const cells = emptyCells();
     for (const spec of related) {
