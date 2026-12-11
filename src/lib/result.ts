@@ -34,6 +34,33 @@ function comparable(value: string): string {
   return value.trim().toLocaleLowerCase("vi-VN").replace(/\s+/g, " ");
 }
 
+function unitIdentifiers(value: string): Array<{ prefix: string; number: number }> {
+  const normalized = comparable(value).replace(/[‐‑‒–—−]/g, "-");
+  const identifiers: Array<{ prefix: string; number: number }> = [];
+  for (const match of normalized.matchAll(/(^|[^\p{L}\p{N}])([\p{L}]+)\s*(\d+)(?!\d)/gu)) {
+    identifiers.push({ prefix: match[2], number: Number(match[3]) });
+  }
+  return identifiers;
+}
+
+function unitIncludes(matrixUnit: string, specificationUnit: string): boolean {
+  const matrix = comparable(matrixUnit).replace(/[‐‑‒–—−]/g, "-");
+  const specification = comparable(specificationUnit).replace(/[‐‑‒–—−]/g, "-");
+  if (matrix === specification) return true;
+
+  const specificationIds = unitIdentifiers(specification);
+  if (!specificationIds.length) return false;
+  for (const range of matrix.matchAll(/([\p{L}]+)\s*(\d+)\s*-\s*(?:([\p{L}]+)\s*)?(\d+)/gu)) {
+    const prefix = range[1];
+    const endPrefix = range[3] || prefix;
+    const start = Number(range[2]);
+    const end = Number(range[4]);
+    if (prefix !== endPrefix) continue;
+    if (specificationIds.some((id) => id.prefix === prefix && id.number >= Math.min(start, end) && id.number <= Math.max(start, end))) return true;
+  }
+  return false;
+}
+
 function cellKeyFor(row: SpecificationRow): MatrixCellKey {
   if (row.level.startsWith("M")) {
     const group = ["MC", "MATCH", "FILL"].includes(row.format) ? "tn" : "tl";
@@ -49,7 +76,8 @@ export function reconcileResult(result: GenerationResult): GenerationResult {
     const topic = comparable(row.topic);
     const unit = comparable(row.unit);
     const exact = result.specification.filter((spec) => comparable(spec.topic) === topic && comparable(spec.unit) === unit);
-    const related = exact.length ? exact : result.specification.filter((spec) => spec.no === row.no);
+    const grouped = result.specification.filter((spec) => comparable(spec.topic) === topic && unitIncludes(unit, spec.unit));
+    const related = exact.length ? exact : grouped.length ? grouped : result.specification.filter((spec) => spec.no === row.no);
     if (!related.length) return { ...row, cells: { ...emptyCells(), ...row.cells } };
     const cells = emptyCells();
     for (const spec of related) {

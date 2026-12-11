@@ -71,6 +71,19 @@ describe("runtime validation and reconciliation", () => {
     expect(result.matrix.map((row) => row.points)).toEqual([4, 6]);
   });
 
+  it("rolls child units into a grouped matrix range", () => {
+    const base = secondary({
+      matrix: [{ no: 1, topic: "Chủ đề A", unit: "C1‑C4", cells: emptyCells(), points: 1, percentage: 10 }],
+      specification: [1, 2, 3, 4].map((number) => ({
+        ...secondary().specification[0], no: number, topic: "Chủ đề A", unit: `C${number}`, questionIds: `Q${number}`, points: 1,
+      })),
+    });
+    const result = reconcileResult(parseGenerationResult(base));
+    expect(result.matrix[0].points).toBe(4);
+    expect(result.matrix[0].cells.er_vd).toContain("Q1:");
+    expect(result.matrix[0].cells.er_vd).toContain("Q4:");
+  });
+
   it("passes a structurally consistent secondary matrix", () => {
     const result = finalizeResult(parseGenerationResult(secondary()));
     expect(result.audit?.status).toBe("pass");
