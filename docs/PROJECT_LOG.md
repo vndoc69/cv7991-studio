@@ -297,3 +297,25 @@ Nhật ký chỉ thêm mới. Mỗi mục ghi thời gian theo múi giờ Asia/H
 - Thêm regression test cho tình huống trùng số; `pnpm run check` đạt 19/19 test.
 - Bước tiếp theo: deploy và xác minh lại ba tổng điểm production.
 
+## 2026-12-11 12:35 — Hỗ trợ đơn vị gộp trong ma trận
+
+- Workers Build `82eb9e03-9df0-4267-b7c3-014b00399056` đã xác minh commit trước đó, nhưng smoke Tin học cho thấy ma trận gộp `C1–C4`/`C6–C7` chỉ cộng 6/10 trong khi đặc tả và đề đều 10/10.
+- Nguyên nhân: đối soát chỉ hiểu unit trùng hoàn toàn, chưa hiểu khoảng câu có các loại dấu gạch Unicode.
+- Thêm bộ phân tích định danh/miền đơn vị và test hồi quy; `pnpm run check` đạt 20/20.
+- Commit GitHub `ad380191850ce5aa544d139d36c19ecce3fc9aee`; Workers Build `14ae9e02-31f9-46ec-9f4e-a2ace221f351` thành công.
+
+## 2026-12-11 12:39 — Chặn cộng trùng khi mô hình lặp dòng ma trận
+
+- Smoke kế tiếp tạo 8 dòng ma trận chi tiết nhưng lặp topic/unit; mỗi dòng bị đối soát với cả nhóm nên tổng thành 24/10. Hệ thống đã chặn đúng với audit `blocked`.
+- Sửa đối soát: khi một khóa topic+unit xuất hiện nhiều dòng, ưu tiên ánh xạ theo số dòng; còn dòng gộp duy nhất vẫn gom các đơn vị con.
+- Thêm test hồi quy; `pnpm run check` đạt 21/21.
+- Commit GitHub `33077926f5eeafb18b6a020a0bf09060ed0f1baa`; Workers Build `23da2a40-f501-4e26-a486-fefa159dd766` thành công.
+
+## 2026-12-11 12:41 — Nghiệm thu production Tiểu học lớp 3
+
+- Smoke Tin học ma trận/đặc tả → đề trả HTTP 200, request `16029721-0100-4f2e-87b4-e785ac9e0983`.
+- Chọn đúng hồ sơ `primary-informatics-grade3-tt32`, policy `2026.12.1`, tạo 8 câu với MC/FILL/PRACTICAL.
+- Audit `pass`; ma trận, đặc tả và đề cùng 10/10 điểm; không lỗi, không cảnh báo.
+- Smoke Công nghệ trước đó cũng trả HTTP 200, đúng hồ sơ và đủ 10 điểm; trạng thái `needs-review` là phù hợp vì đề mẫu có các điểm chuyên môn/diễn đạt cần giáo viên quyết định.
+- Chuyển trạng thái dự án sang `COMPLETE` và cập nhật tài liệu bàn giao.
+

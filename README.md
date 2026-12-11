@@ -25,7 +25,8 @@
 
 - React + Vite; Cloudflare Worker + Static Assets.
 - PDF.js, fflate và Tesseract.js xử lý tệp ở trình duyệt.
-- Workers AI: Qwen 3.8 27B làm model chính, Gemma 4 26B A4B dự phòng; JSON Schema + Zod.
+- Workers AI định tuyến theo hồ sơ: Tin học/Công nghệ Tiểu học dùng GPT‑OSS 120B, dự phòng Llama 3.3 70B fast; các hồ sơ khác ưu tiên Qwen 3.8 rồi GPT‑OSS/Llama/Gemma.
+- JSON Schema theo mode/framework; sửa cú pháp JSON có giới hạn, Zod và đối soát tất định trước khi cho xuất bản.
 - Không có cơ sở dữ liệu. Tệp gốc không được tải lên; chỉ văn bản đã trích xuất được gửi đến Workers AI. Không tải dữ liệu cá nhân của học sinh.
 
 ## Chạy và kiểm tra
@@ -46,6 +47,12 @@ pnpm run deploy
 ```
 
 Cloudflare Workers Builds đã kết nối nhánh `main`: mỗi commit tự chạy `pnpm run check` rồi `pnpm run deploy`. Không có token trong repository.
+
+## Trạng thái kiểm chứng
+
+- Build Cloudflare, TypeScript và 21/21 kiểm thử hồi quy đạt.
+- Production Tin học lớp 3 chiều ma trận/đặc tả → đề: audit `pass`, 8 câu, ba tổng điểm đều 10/10.
+- Production Công nghệ lớp 3 chiều đề → ma trận/đặc tả: HTTP 200, đúng hồ sơ, đủ 10 điểm; cảnh báo giữ lại các điểm chưa rõ trong đề mẫu để giáo viên duyệt.
 
 ## Hồ sơ vận hành
 

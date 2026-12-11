@@ -3,9 +3,9 @@
 ## Current
 
 - Mục tiêu: xây dựng và triển khai ứng dụng tạo đề thi, ma trận và bảng đặc tả theo Công văn 7991.
-- Giai đoạn hiện tại: bổ sung hồ sơ chuyên biệt Tin học/Công nghệ lớp 3 và triển khai production.
-- Trạng thái tổng: `IN_PROGRESS`.
-- Cập nhật gần nhất: 2026-12-11 11:38 (Asia/Ho_Chi_Minh).
+- Giai đoạn hiện tại: production đã nghiệm thu cho hồ sơ chuyên biệt Tin học/Công nghệ lớp 3.
+- Trạng thái tổng: `COMPLETE`.
+- Cập nhật gần nhất: 2026-12-11 12:41 (Asia/Ho_Chi_Minh).
 
 ## Completed
 
@@ -33,7 +33,11 @@
 - [x] Đối chiếu mẫu Công nghệ 3 Kết nối tri thức: giữ sáu nội dung HKI làm dấu vết nguồn, không biến cấu trúc 8 TN + 2 TL thành tỉ lệ pháp lý bắt buộc.
 - [x] Tự nhận diện nguồn Tin học/Công nghệ lớp 3, tự chọn đúng hồ sơ; chặn xuất Word đã duyệt khi môn chọn lệch nội dung nguồn.
 - [x] Điều chỉnh kiểm định phương án MC: Tiểu học tối thiểu 3, trung học tối thiểu 4; thêm làm sạch ảnh base64 trong Markdown.
-- [x] `pnpm run check` đạt: build, typecheck và 19/19 unit/regression test; đã chặn lỗi cộng trùng điểm do trùng số thứ tự.
+- [x] `pnpm run check` đạt: build, typecheck và 21/21 unit/regression test; đã khóa các lỗi cộng trùng điểm theo số thứ tự, khoảng đơn vị và dòng ma trận lặp.
+- [x] GitHub `main` đã có commit production `33077926f5eeafb18b6a020a0bf09060ed0f1baa`.
+- [x] Cloudflare Workers Build `23da2a40-f501-4e26-a486-fefa159dd766` hoàn tất `success` và đã triển khai.
+- [x] Smoke Công nghệ lớp 3 đạt HTTP 200, đúng hồ sơ, đủ 10 dòng/10 điểm và phát hiện đúng các điểm cần giáo viên rà soát trong đề mẫu.
+- [x] Smoke Tin học lớp 3 đạt HTTP 200, audit `pass`, 8 câu; ma trận, đặc tả và đề cùng 10/10 điểm, không còn cảnh báo.
 
 ## In progress
 
@@ -54,7 +58,7 @@
 - [x] Tăng bảo vệ API, quyền riêng tư, chống prompt injection và giới hạn lạm dụng.
 - [x] Mở rộng unit/regression test lên 8 ca và kiểm tra trực quan desktop/chuyển hồ sơ Tiểu học.
 - [x] Bổ sung hồ sơ chuyên biệt Tin học/Công nghệ lớp 3 theo TT27/TT32 và mẫu nguồn.
-- [ ] Đẩy GitHub, theo dõi Workers Builds và smoke test production Tin học/Công nghệ lớp 3.
+- [x] Đẩy GitHub, theo dõi Workers Builds và smoke test production Tin học/Công nghệ lớp 3.
 
 ## Failed / blocked
 
@@ -93,6 +97,8 @@
 - Llama vẫn chạm timeout ở ca tài liệu thật. Thử trực tiếp GPT‑OSS 120B qua Workers AI đạt JSON Schema trong khoảng 9 giây. Khắc phục cuối: Tin học/Công nghệ Tiểu học dùng GPT‑OSS chính và chỉ Llama dự phòng; không chạy nối tiếp Qwen/Gemma trong nhóm này.
 - Smoke chiều Tin học trả nhanh nhưng model bỏ mảng ma trận và để trống answer của câu thực hành/tự luận dù có rubric. Khắc phục: dựng khung ma trận từ đặc tả để đối soát lại; chỉ dùng rubric không rỗng làm đáp án câu ER/ORAL/PRACTICAL, còn thiếu rubric vẫn bị Zod chặn.
 - Lượt Tin học sau phục hồi trả HTTP 200, đủ 8 câu và đặc tả/đề 10 điểm nhưng audit chặn ma trận 13 điểm. Nguyên nhân: cộng thêm đặc tả tình cờ trùng số dòng. Khắc phục: ưu tiên khớp topic+unit; chỉ fallback theo số dòng khi không có khớp chính xác.
+- Lượt xác minh tiếp theo cho ma trận gộp `C1–C4` chỉ cộng 6/10 do chưa gom các đơn vị con. Đã thêm nhận diện khoảng đơn vị có dấu gạch Unicode và regression test.
+- Một đầu ra khác tạo nhiều dòng ma trận cùng topic/unit, khiến mỗi dòng nhận toàn bộ nhóm và tổng thành 24/10. Đã phát hiện khóa lặp và ánh xạ theo số dòng khi khóa topic/unit bị lặp; production cuối đạt 10/10.
 
 ## Decisions
 
@@ -100,14 +106,14 @@
 - API chỉ nhận văn bản đã trích xuất, có giới hạn kích thước và không ghi vào cơ sở dữ liệu.
 - Tên Worker dự kiến: `cv7991-studio`; tên miền miễn phí dự kiến: `cv7991-studio.<workers-subdomain>.workers.dev`.
 - Kết quả sinh ra theo JSON schema rồi được trình bày và tải xuống Word ngay trên trình duyệt.
-- Model chính: `@cf/qwen/qwen3.8-27b`; dự phòng: `@cf/google/gemma-4-26b-a4b-it`; mỗi kết quả đều qua Zod, đối soát và tối đa một lượt repair.
+- Model theo tuyến: Tin học/Công nghệ Tiểu học dùng `@cf/openai/gpt-oss-120b`, dự phòng Llama 3.3 70B fast; các hồ sơ khác dùng Qwen 3.8 rồi GPT‑OSS/Llama/Gemma. Mỗi kết quả đều qua sửa cú pháp có giới hạn, Zod, đối soát và tối đa một lượt repair.
 - Chỉ cho phép Word “đã duyệt” khi kiểm định không `blocked` và giáo viên xác nhận đủ bốn mục; Word dự thảo luôn ghi rõ trạng thái.
 
 ## Next
 
-1. Commit và đồng bộ mã nguồn lên GitHub `main`.
-2. Theo dõi Workers Builds đến khi thành công.
-3. Smoke test production cho Công nghệ lớp 3 và Tin học lớp 3; cập nhật bàn giao cuối.
+1. Thu thập thêm bộ đề đã được tổ chuyên môn duyệt để mở rộng regression corpus theo môn/lớp.
+2. Theo dõi hạn mức và độ trễ Workers AI; không đổi model nếu chưa chạy lại smoke test hai chiều.
+3. Khi văn bản quy phạm hoặc chương trình thay đổi, tăng `POLICY_VERSION`, cập nhật hồ sơ và kiểm thử trước khi phát hành.
 
 ## Handoff
 
