@@ -3,6 +3,7 @@ import { finalizeResult, parseGenerationResult, structuralIssues } from "./lib/r
 import { getPolicy, POLICY_VERSION } from "./policy";
 import { detectPrimaryGrade3Domain, getCurriculumProfile } from "./curriculum";
 import { generateRequestSchema } from "./schema";
+import { parseAiJsonText } from "./lib/json";
 import type { GenerateRequest } from "./types";
 
 const MODELS = ["@cf/qwen/qwen3.8-27b", "@cf/google/gemma-4-26b-a4b-it"] as const;
@@ -21,26 +22,16 @@ function json(data: unknown, status = 200, extraHeaders?: HeadersInit): Response
   });
 }
 
-function parseJsonText(value: string): unknown {
-  const cleaned = value.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-  try { return JSON.parse(cleaned); } catch {
-    const start = cleaned.indexOf("{");
-    const end = cleaned.lastIndexOf("}");
-    if (start >= 0 && end > start) return JSON.parse(cleaned.slice(start, end + 1));
-    throw new Error("AI không trả về JSON có thể đọc được.");
-  }
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function readAiResponse(value: unknown): unknown {
-  if (typeof value === "string") return parseJsonText(value);
-  if (isRecord(value) && "response" in value) return typeof value.response === "string" ? parseJsonText(value.response) : value.response;
+  if (typeof value === "string") return parseAiJsonText(value);
+  if (isRecord(value) && "response" in value) return typeof value.response === "string" ? parseAiJsonText(value.response) : value.response;
   if (isRecord(value) && Array.isArray(value.choices) && value.choices.length && isRecord(value.choices[0]) && isRecord(value.choices[0].message)) {
     const content = value.choices[0].message.content;
-    return typeof content === "string" ? parseJsonText(content) : content;
+    return typeof content === "string" ? parseAiJsonText(content) : content;
   }
   return value;
 }

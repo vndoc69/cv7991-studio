@@ -4,6 +4,7 @@ import { emptyCells, getSubjectPack, POLICIES } from "../src/policy";
 import { buildPrompt } from "../src/prompt";
 import { detectPrimaryGrade3Domain, getCurriculumProfile } from "../src/curriculum";
 import { sanitizeTextUpload } from "../src/lib/extract";
+import { parseAiJsonText } from "../src/lib/json";
 
 function secondary(overrides: Record<string, unknown> = {}) {
   return {
@@ -16,6 +17,10 @@ function secondary(overrides: Record<string, unknown> = {}) {
 }
 
 describe("runtime validation and reconciliation", () => {
+  it("repairs common missing-comma JSON syntax before schema validation", () => {
+    expect(parseAiJsonText('{"rows":[{"no":1} {"no":2}]}')).toEqual({ rows: [{ no: 1 }, { no: 2 }] });
+  });
+
   it("rejects malformed payloads with runtime schema", () => expect(() => parseGenerationResult({ title: "Thiếu" })).toThrow(/sai cấu trúc/));
 
   it("reconciles matrix cells, points and percentages from specification", () => {

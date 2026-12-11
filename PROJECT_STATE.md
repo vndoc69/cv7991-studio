@@ -33,7 +33,7 @@
 - [x] Đối chiếu mẫu Công nghệ 3 Kết nối tri thức: giữ sáu nội dung HKI làm dấu vết nguồn, không biến cấu trúc 8 TN + 2 TL thành tỉ lệ pháp lý bắt buộc.
 - [x] Tự nhận diện nguồn Tin học/Công nghệ lớp 3, tự chọn đúng hồ sơ; chặn xuất Word đã duyệt khi môn chọn lệch nội dung nguồn.
 - [x] Điều chỉnh kiểm định phương án MC: Tiểu học tối thiểu 3, trung học tối thiểu 4; thêm làm sạch ảnh base64 trong Markdown.
-- [x] `pnpm run check` đạt: build, typecheck và 12/12 unit/regression test.
+- [x] `pnpm run check` đạt: build, typecheck và 13/13 unit/regression test; có ca sửa JSON thiếu dấu phẩy trước khi Zod kiểm định.
 
 ## In progress
 
@@ -85,6 +85,8 @@
 - Lượt Workers Builds đầu tiên dừng ở `pnpm install --frozen-lockfile` vì `pnpm-workspace.yaml` chưa có trường `packages`. Hướng xử lý: khai báo workspace gốc bằng `packages: [\".\"]`, chạy lại kiểm tra cục bộ và đẩy commit sửa lỗi.
 
 - Dev server remote AI trong lần nâng cấp trả timeout/malformed JSON khi gọi inference dài. Hướng xử lý: giữ Qwen 3.8 đã smoke production thành công làm model chính, thêm Gemma 4 làm dự phòng cả khi model lỗi hoặc JSON sai schema, và xác minh lại trực tiếp trên production sau deploy.
+
+- Smoke test Công nghệ lớp 3 trên production lần đầu trả HTTP 422 vì cả model chính/dự phòng sinh JSON thiếu dấu phân cách. Hệ thống đã chặn đúng đầu ra hỏng. Khắc phục: thêm `jsonrepair` 3.15.0 được khóa phiên bản để chỉ sửa cú pháp JSON trước Zod/đối soát; không tự sửa nội dung chuyên môn.
 
 ## Decisions
 

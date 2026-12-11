@@ -240,3 +240,11 @@ Nhật ký chỉ thêm mới. Mỗi mục ghi thời gian theo múi giờ Asia/H
 - Sự cố có kiểm soát: các tệp bản sao hậu tố “ 2” ngoài mã nguồn chính làm typecheck lỗi; đã giữ nguyên dữ liệu và loại đúng mẫu tên này khỏi biên dịch bằng `tsconfig.json`.
 - Bước tiếp theo: đẩy GitHub, chờ Workers Builds và smoke test production hai môn.
 
+## 2026-12-11 11:46 — Gia cố parser sau smoke test production
+
+- Smoke test đề Công nghệ lớp 3 gọi đúng production nhưng trả HTTP 422 sau khoảng 3 phút; lỗi cú pháp JSON thiếu dấu phân cách tại vị trí 3745. Không có đầu ra hỏng nào được phát hành.
+- Nguyên nhân: Workers AI có thể trả JSON gần đúng nhưng sai dấu phẩy/dấu ngoặc dù dùng `response_format`; đổi model dự phòng chưa giải quyết được.
+- Khắc phục: khóa `jsonrepair` 3.15.0, sửa cú pháp tất định trước bước Zod và các kiểm định chuyên môn. Bộ sửa không thay đổi câu hỏi, đáp án, mức độ hoặc điểm.
+- Thêm regression test JSON thiếu dấu phẩy; `pnpm run check` đạt với 13/13 test.
+- Bước tiếp theo: triển khai bản sửa và lặp lại smoke test Công nghệ, sau đó Tin học.
+
