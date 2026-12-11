@@ -5,6 +5,7 @@ import { buildGenerationJsonSchema, buildPrompt } from "../src/prompt";
 import { detectPrimaryGrade3Domain, getCurriculumProfile } from "../src/curriculum";
 import { sanitizeTextUpload } from "../src/lib/extract";
 import { parseAiJsonText } from "../src/lib/json";
+import { modelOrder } from "../src/models";
 
 function secondary(overrides: Record<string, unknown> = {}) {
   return {
@@ -119,6 +120,12 @@ describe("policy and prompt safety", () => {
     const reverse = buildGenerationJsonSchema({ mode: "matrix-to-exam", framework: "secondary-7991", sourceText: "x".repeat(120), subject: "Toán", grade: "Lớp 9", duration: 90, assessmentPeriod: "HKI" }) as { properties: Record<string, unknown>; required: string[] };
     expect(reverse.properties.exam).toBeDefined();
     expect(reverse.required).toContain("exam");
+  });
+
+  it("prefers the active fast JSON model for primary informatics and technology", () => {
+    expect(modelOrder({ framework: "primary-tt27", subject: "Công nghệ" })[0]).toContain("llama-3.3-70b");
+    expect(modelOrder({ framework: "primary-tt27", subject: "Tin học" })[0]).toContain("llama-3.3-70b");
+    expect(modelOrder({ framework: "secondary-7991", subject: "Toán" })[0]).toContain("qwen3.8");
   });
 
   it("loads separate grade-3 informatics and technology profiles", () => {

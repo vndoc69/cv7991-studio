@@ -263,3 +263,12 @@ Nhật ký chỉ thêm mới. Mỗi mục ghi thời gian theo múi giờ Asia/H
 - Thêm test schema cho cả hai chiều; `pnpm run check` đạt 15/15 test.
 - Bước tiếp theo: triển khai và chạy lại smoke test cuối.
 
+## 2026-12-11 12:08 — Đổi thứ tự model theo môn/framework
+
+- Smoke test schema rút gọn vẫn trả 422 vì Qwen/Gemma không tạo được JSON phục hồi an toàn.
+- Đối chiếu danh mục/changelog Cloudflare hiện hành: Llama 3.3 70B fast vẫn hoạt động và được liệt kê hỗ trợ JSON Mode.
+- Tin học/Công nghệ Tiểu học nay ưu tiên Llama 3.3 fast, sau đó Qwen và Gemma; các môn/framework khác vẫn ưu tiên Qwen để giữ chất lượng suy luận đã kiểm chứng.
+- Loại tham số `reasoning_effort` khi gọi Llama vì model này không công bố tham số đó.
+- `pnpm run check` đạt 16/16 test.
+- Bước tiếp theo: triển khai và chạy lại ca mẫu production.
+

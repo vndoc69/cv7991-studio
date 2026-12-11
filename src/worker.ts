@@ -4,9 +4,8 @@ import { getPolicy, POLICY_VERSION } from "./policy";
 import { detectPrimaryGrade3Domain, getCurriculumProfile } from "./curriculum";
 import { generateRequestSchema } from "./schema";
 import { parseAiJsonText } from "./lib/json";
+import { ALL_MODELS, modelOrder } from "./models";
 import type { GenerateRequest } from "./types";
-
-const MODELS = ["@cf/qwen/qwen3.8-27b", "@cf/google/gemma-4-26b-a4b-it"] as const;
 
 function json(data: unknown, status = 200, extraHeaders?: HeadersInit): Response {
   return Response.json(data, {
@@ -85,9 +84,11 @@ async function runStructured(
   input: GenerateRequest,
 ): Promise<{ result: ReturnType<typeof finalizeResult>; model: string }> {
   let lastError: unknown;
-  for (const model of MODELS) {
+  for (const model of modelOrder(input)) {
     try {
-      const response = await runAi(model, options);
+      const modelOptions = { ...options };
+      if (model.includes("llama-3.3")) delete modelOptions.reasoning_effort;
+      const response = await runAi(model, modelOptions);
       const result = finalizeResult(parseGenerationResult(normalizeAiResult(readAiResponse(response), input)));
       return { result, model };
     }
@@ -107,7 +108,7 @@ async function rateLimit(request: Request, env: Env): Promise<boolean> {
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/api/health") return json({ status: "ok", service: "khao-thi-studio", models: MODELS, policyVersion: POLICY_VERSION });
+    if (url.pathname === "/api/health") return json({ status: "ok", service: "khao-thi-studio", models: ALL_MODELS, policyVersion: POLICY_VERSION });
     if (url.pathname !== "/api/generate") return json({ error: "Không tìm thấy API." }, 404);
     if (request.method !== "POST") return json({ error: "Chỉ hỗ trợ POST." }, 405, { Allow: "POST" });
     if (!(await rateLimit(request, env))) return json({ error: "Bạn đã gửi quá nhiều yêu cầu. Vui lòng chờ khoảng một phút rồi thử lại." }, 429, { "Retry-After": "60" });
