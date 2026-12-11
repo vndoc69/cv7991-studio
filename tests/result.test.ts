@@ -6,6 +6,7 @@ import { detectPrimaryGrade3Domain, getCurriculumProfile } from "../src/curricul
 import { sanitizeTextUpload } from "../src/lib/extract";
 import { parseAiJsonText } from "../src/lib/json";
 import { modelOrder } from "../src/models";
+import { fillOpenAnswers, matrixSkeletonFromSpecification } from "../src/lib/normalize";
 
 function secondary(overrides: Record<string, unknown> = {}) {
   return {
@@ -27,6 +28,21 @@ describe("runtime validation and reconciliation", () => {
     const output = pruneIncompleteSpecification([complete, { no: 2, topic: "Dở dang", requirement: "Thiếu trường" }]);
     expect(output.rows).toEqual([complete]);
     expect(output.removed).toBe(1);
+  });
+
+  it("rebuilds a missing matrix from specification rows", () => {
+    const rows = [secondary().specification[0], { ...secondary().specification[0], no: 2, questionIds: "B2", points: 2 }];
+    const matrix = matrixSkeletonFromSpecification(rows) as Array<{ points: number; cells: Record<string, string> }>;
+    expect(matrix).toHaveLength(1);
+    expect(matrix[0].points).toBe(12);
+    expect(matrix[0].cells.er_vd).toBe("");
+  });
+
+  it("uses a non-empty rubric as the answer for open or practical questions only", () => {
+    const output = fillOpenAnswers({ sections: [{ format: "PRACTICAL", questions: [{ answer: "", rubric: "Thực hiện đúng 3 thao tác." }] }, { format: "MC", questions: [{ answer: "", rubric: "Không thay đáp án MC." }] }] }) as { exam: any; filled: number };
+    expect(output.filled).toBe(1);
+    expect(output.exam.sections[0].questions[0].answer).toContain("3 thao tác");
+    expect(output.exam.sections[1].questions[0].answer).toBe("");
   });
 
   it("rejects malformed payloads with runtime schema", () => expect(() => parseGenerationResult({ title: "Thiếu" })).toThrow(/sai cấu trúc/));

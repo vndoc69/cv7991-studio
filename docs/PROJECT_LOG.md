@@ -281,3 +281,11 @@ Nhật ký chỉ thêm mới. Mỗi mục ghi thời gian theo múi giờ Asia/H
 - `pnpm run check` đạt 16/16 test.
 - Bước tiếp theo: deploy và smoke test cuối bằng đề mẫu.
 
+## 2026-12-11 12:22 — Phục hồi tất định cho chiều ma trận → đề
+
+- Chiều Tin học phản hồi khoảng 31 giây nhưng Zod chặn do AI bỏ mảng ma trận và để trống answer ở câu thực hành/tự luận có rubric.
+- Thêm dựng khung ma trận từ đặc tả; `reconcileResult` tiếp tục là nguồn duy nhất điền ô, điểm và tỉ lệ.
+- Với ER/ORAL/PRACTICAL, nếu answer trống nhưng rubric có nội dung thì dùng rubric làm đáp án chấm. Không áp dụng cho MC/TF/SA; rubric trống vẫn bị chặn.
+- `pnpm run check` đạt 18/18 test.
+- Bước tiếp theo: triển khai và lặp lại chiều Tin học production.
+

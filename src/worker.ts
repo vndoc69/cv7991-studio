@@ -5,6 +5,7 @@ import { detectPrimaryGrade3Domain, getCurriculumProfile } from "./curriculum";
 import { generateRequestSchema } from "./schema";
 import { parseAiJsonText } from "./lib/json";
 import { ALL_MODELS, modelOrder } from "./models";
+import { fillOpenAnswers, matrixSkeletonFromSpecification } from "./lib/normalize";
 import type { GenerateRequest } from "./types";
 
 function json(data: unknown, status = 200, extraHeaders?: HeadersInit): Response {
@@ -47,6 +48,11 @@ function normalizeAiResult(value: unknown, input: GenerateRequest): unknown {
   const warnings = Array.isArray(unwrapped.warnings) ? unwrapped.warnings.filter((item): item is string => typeof item === "string") : [];
   const specification = pruneIncompleteSpecification(unwrapped.specification);
   if (specification.removed) warnings.push(`Đã phát hiện và loại ${specification.removed} dòng đặc tả AI không hoàn chỉnh; hệ thống sẽ kiểm tra tổng điểm và yêu cầu sửa nếu thiếu.`);
+  const matrixMissing = !Array.isArray(unwrapped.matrix) || unwrapped.matrix.length === 0;
+  const matrix = matrixMissing ? matrixSkeletonFromSpecification(specification.rows) : unwrapped.matrix;
+  if (matrixMissing && Array.isArray(matrix) && matrix.length) warnings.push("AI bỏ mảng ma trận; hệ thống đã dựng khung từ đặc tả và sẽ đối soát lại từng ô, điểm, tỉ lệ.");
+  const normalizedExam = fillOpenAnswers(unwrapped.exam);
+  if (normalizedExam.filled) warnings.push(`Đã dùng rubric làm đáp án chấm cho ${normalizedExam.filled} câu mở/thực hành bị AI để trống trường đáp án.`);
   if (detectedDomain && selectedDomain && detectedDomain !== selectedDomain && detectedDomain !== "mixed" && selectedDomain !== "mixed") {
     warnings.push(`Nguồn được nhận diện là ${detectedDomain === "technology" ? "Công nghệ" : "Tin học"} lớp 3 nhưng môn đang chọn là ${input.subject}; không được dùng đầu ra trước khi sửa đúng môn.`);
   }
@@ -54,7 +60,9 @@ function normalizeAiResult(value: unknown, input: GenerateRequest): unknown {
     ...unwrapped,
     mode: input.mode,
     framework: input.framework,
+    matrix,
     specification: specification.rows,
+    exam: normalizedExam.exam,
     metadata: {
       ...metadata,
       subject: input.subject,
