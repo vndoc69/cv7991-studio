@@ -123,8 +123,8 @@ describe("policy and prompt safety", () => {
   });
 
   it("prefers the active fast JSON model for primary informatics and technology", () => {
-    expect(modelOrder({ framework: "primary-tt27", subject: "Công nghệ" })[0]).toContain("llama-3.3-70b");
-    expect(modelOrder({ framework: "primary-tt27", subject: "Tin học" })[0]).toContain("llama-3.3-70b");
+    expect(modelOrder({ framework: "primary-tt27", subject: "Công nghệ" })).toEqual(["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"]);
+    expect(modelOrder({ framework: "primary-tt27", subject: "Tin học" })[0]).toContain("gpt-oss-120b");
     expect(modelOrder({ framework: "secondary-7991", subject: "Toán" })[0]).toContain("qwen3.8");
   });
 

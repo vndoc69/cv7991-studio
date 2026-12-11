@@ -272,3 +272,12 @@ Nhật ký chỉ thêm mới. Mỗi mục ghi thời gian theo múi giờ Asia/H
 - `pnpm run check` đạt 16/16 test.
 - Bước tiếp theo: triển khai và chạy lại ca mẫu production.
 
+## 2026-12-11 12:16 — Xác minh trực tiếp và chọn GPT‑OSS cho Tiểu học số/công nghệ
+
+- Ca Llama với tài liệu thật vẫn hết thời gian nhận header, nên không được coi là đạt.
+- Gọi trực tiếp Workers AI model `@cf/openai/gpt-oss-120b` với JSON Schema nhỏ: thành công trong khoảng 9 giây, JSON hợp lệ.
+- Tin học/Công nghệ Tiểu học chuyển sang GPT‑OSS 120B chính, Llama fast dự phòng; bỏ Qwen/Gemma khỏi chuỗi nhóm này để tránh cộng dồn timeout.
+- Các môn/framework khác giữ Qwen chính; GPT‑OSS chỉ được thêm làm dự phòng trước Llama/Gemma.
+- `pnpm run check` đạt 16/16 test.
+- Bước tiếp theo: deploy và smoke test cuối bằng đề mẫu.
+
