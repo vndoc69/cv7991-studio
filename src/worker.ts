@@ -1,4 +1,4 @@
-import { buildPrompt, GENERATION_JSON_SCHEMA } from "./prompt";
+import { buildGenerationJsonSchema, buildPrompt } from "./prompt";
 import { finalizeResult, parseGenerationResult, pruneIncompleteSpecification, structuralIssues } from "./lib/result";
 import { getPolicy, POLICY_VERSION } from "./policy";
 import { detectPrimaryGrade3Domain, getCurriculumProfile } from "./curriculum";
@@ -119,8 +119,9 @@ export default {
       const input = generateRequestSchema.parse(await request.json()) as GenerateRequest;
       console.log(JSON.stringify({ message: "generation_started", requestId, framework: input.framework, mode: input.mode, sourceLength: input.sourceText.length }));
       const messages = buildPrompt(input);
+      const responseSchema = buildGenerationJsonSchema(input);
       const runAi = env.AI.run.bind(env.AI) as unknown as (model: string, options: Record<string, unknown>) => Promise<unknown>;
-      const options = { response_format: { type: "json_schema", json_schema: GENERATION_JSON_SCHEMA }, temperature: 0.15, reasoning_effort: "low", max_tokens: 4500 };
+      const options = { response_format: { type: "json_schema", json_schema: responseSchema }, temperature: 0.15, reasoning_effort: "low", max_tokens: 4500 };
       let inference = await runStructured(runAi, { messages, ...options }, input);
       let result = inference.result;
       const firstIssues = structuralIssues(result);

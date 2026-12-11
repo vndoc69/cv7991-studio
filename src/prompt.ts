@@ -1,56 +1,49 @@
-import { ALL_MATRIX_KEYS, POLICY_VERSION, getPolicy, getSubjectPack } from "./policy";
+import { POLICY_VERSION, getPolicy, getSubjectPack } from "./policy";
 import { curriculumProfileText, detectPrimaryGrade3Domain, getCurriculumProfile } from "./curriculum";
 import type { GenerateRequest } from "./types";
 
-const matrixCellProperties = Object.fromEntries(ALL_MATRIX_KEYS.map((key) => [key, { type: "string" }]));
-const levels = ["B", "H", "VD", "M1", "M2", "M3"];
-const formats = ["MC", "TF", "SA", "ER", "MATCH", "FILL", "ORAL", "PRACTICAL"];
-
-export const GENERATION_JSON_SCHEMA = {
-  type: "object",
-  properties: {
-    mode: { type: "string", enum: ["exam-to-matrix", "matrix-to-exam"] },
-    framework: { type: "string", enum: ["secondary-7991", "primary-tt27"] },
+export function buildGenerationJsonSchema(input: GenerateRequest): Record<string, unknown> {
+  const policy = getPolicy(input.framework);
+  const matrixCellProperties = Object.fromEntries(policy.matrixKeys.map((key) => [key, { type: "string" }]));
+  const activeLevels = policy.levels;
+  const activeFormats = policy.formats;
+  const properties: Record<string, unknown> = {
     title: { type: "string" }, sourceSummary: { type: "string" },
-    metadata: {
-      type: "object",
-      properties: {
-        subject: { type: "string" }, grade: { type: "string" }, duration: { type: "number" }, totalScore: { type: "number" },
-        assessmentPeriod: { type: "string" }, bookSeries: { type: "string" }, regulations: { type: "array", items: { type: "string" } }, policyVersion: { type: "string" }, curriculumProfile: { type: "string" },
-      },
-      required: ["subject", "grade", "duration", "totalScore", "assessmentPeriod", "bookSeries", "regulations", "policyVersion", "curriculumProfile"],
-    },
     matrix: {
       type: "array", items: { type: "object", properties: {
         no: { type: "number" }, topic: { type: "string" }, unit: { type: "string" },
-        cells: { type: "object", properties: matrixCellProperties, required: ALL_MATRIX_KEYS },
+        cells: { type: "object", properties: matrixCellProperties },
         points: { type: "number" }, percentage: { type: "number" },
       }, required: ["no", "topic", "unit", "cells", "points", "percentage"] },
     },
     specification: {
       type: "array", items: { type: "object", properties: {
         no: { type: "number" }, topic: { type: "string" }, unit: { type: "string" }, requirement: { type: "string" },
-        competency: { type: "string" }, format: { type: "string", enum: formats }, level: { type: "string", enum: levels },
+        competency: { type: "string" }, format: { type: "string", enum: activeFormats }, level: { type: "string", enum: activeLevels },
         questionIds: { type: "string" }, points: { type: "number" }, sourceEvidence: { type: "string" },
       }, required: ["no", "topic", "unit", "requirement", "competency", "format", "level", "questionIds", "points", "sourceEvidence"] },
     },
-    exam: {
+    warnings: { type: "array", items: { type: "string" } },
+  };
+  if (input.mode === "matrix-to-exam") properties.exam = {
       type: "object", properties: {
         heading: { type: "string" }, generalInstructions: { type: "array", items: { type: "string" } },
         sections: { type: "array", items: { type: "object", properties: {
-          title: { type: "string" }, format: { type: "string", enum: formats }, instructions: { type: "string" }, points: { type: "number" },
+          title: { type: "string" }, format: { type: "string", enum: activeFormats }, instructions: { type: "string" }, points: { type: "number" },
           questions: { type: "array", items: { type: "object", properties: {
             id: { type: "string" }, prompt: { type: "string" }, options: { type: "array", items: { type: "string" } },
             statements: { type: "array", items: { type: "string" } }, answer: { type: "string" }, rubric: { type: "string" },
-            points: { type: "number" }, level: { type: "string", enum: levels }, topic: { type: "string" },
+            points: { type: "number" }, level: { type: "string", enum: activeLevels }, topic: { type: "string" },
           }, required: ["id", "prompt", "options", "statements", "answer", "rubric", "points", "level", "topic"] } },
         }, required: ["title", "format", "instructions", "points", "questions"] } },
       }, required: ["heading", "generalInstructions", "sections"],
-    },
-    warnings: { type: "array", items: { type: "string" } },
-  },
-  required: ["mode", "framework", "title", "sourceSummary", "metadata", "matrix", "specification", "warnings"],
-} as const;
+    };
+  return {
+    type: "object",
+    properties,
+    required: ["title", "sourceSummary", "matrix", "specification", "warnings", ...(input.mode === "matrix-to-exam" ? ["exam"] : [])],
+  };
+}
 
 export function buildPrompt(input: GenerateRequest): Array<{ role: "system" | "user"; content: string }> {
   const policy = getPolicy(input.framework);
@@ -76,7 +69,9 @@ export function buildPrompt(input: GenerateRequest): Array<{ role: "system" | "u
     "Mỗi câu/ý ánh xạ đúng một dòng đặc tả và một ô ma trận. Tất cả ô không dùng phải là chuỗi rỗng.",
     "Tổng điểm ma trận, đặc tả và đề (nếu có) đều bằng 10. Tự giải, kiểm tra điều kiện, đơn vị, dữ kiện và đáp án trước khi trả kết quả.",
     "Nếu là Tiểu học, điểm tổng cuối cùng là số nguyên; câu chữ phù hợp lứa tuổi và không ép dạng thức trung học.",
-    "Trả duy nhất JSON đúng schema; không Markdown, không lời dẫn.",
+    input.mode === "exam-to-matrix" ? "Không sinh trường exam/đề thi; chỉ trả title, sourceSummary, matrix, specification và warnings để đầu ra ngắn, ổn định." : "Phải sinh trường exam cùng đề, đáp án và rubric.",
+    `Trong cells chỉ dùng các khóa của hồ sơ hiện tại: ${policy.matrixKeys.join(", ")}; bỏ các khóa của khung khác và có thể bỏ khóa trống.`,
+    "Không lặp lại mode, framework hoặc metadata; Worker sẽ gắn các trường này một cách tất định. Trả duy nhất JSON đúng schema; không Markdown, không lời dẫn.",
   ].join("\n");
   return [
     { role: "system", content: rules },

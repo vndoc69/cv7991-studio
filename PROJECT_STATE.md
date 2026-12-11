@@ -33,7 +33,7 @@
 - [x] Đối chiếu mẫu Công nghệ 3 Kết nối tri thức: giữ sáu nội dung HKI làm dấu vết nguồn, không biến cấu trúc 8 TN + 2 TL thành tỉ lệ pháp lý bắt buộc.
 - [x] Tự nhận diện nguồn Tin học/Công nghệ lớp 3, tự chọn đúng hồ sơ; chặn xuất Word đã duyệt khi môn chọn lệch nội dung nguồn.
 - [x] Điều chỉnh kiểm định phương án MC: Tiểu học tối thiểu 3, trung học tối thiểu 4; thêm làm sạch ảnh base64 trong Markdown.
-- [x] `pnpm run check` đạt: build, typecheck và 14/14 unit/regression test; có ca sửa JSON thiếu dấu phẩy và loại dòng đặc tả dở dang trước khi đối soát điểm.
+- [x] `pnpm run check` đạt: build, typecheck và 15/15 unit/regression test; schema AI được rút gọn riêng theo framework/chế độ.
 
 ## In progress
 
@@ -88,6 +88,7 @@
 
 - Smoke test Công nghệ lớp 3 trên production lần đầu trả HTTP 422 vì cả model chính/dự phòng sinh JSON thiếu dấu phân cách. Hệ thống đã chặn đúng đầu ra hỏng. Khắc phục: thêm `jsonrepair` 3.15.0 được khóa phiên bản để chỉ sửa cú pháp JSON trước Zod/đối soát; không tự sửa nội dung chuyên môn.
 - Smoke test lặp lại đã qua sửa cú pháp nhưng phát hiện một dòng đặc tả cuối dở dang. Khắc phục: chỉ loại dòng thiếu trường bắt buộc, sau đó dùng kiểm định tổng điểm để kích hoạt lượt repair; không âm thầm coi bản thiếu là hợp lệ.
+- Lượt production tiếp theo kéo dài đến timeout phía client khi hợp đồng JSON chung quá lớn. Khắc phục kiến trúc: schema theo mode/framework, bỏ metadata tất định khỏi AI, chỉ yêu cầu 6 cột Tiểu học hoặc 12 cột trung học, và bỏ hoàn toàn trường `exam` ở chiều đề → ma trận.
 
 ## Decisions
 

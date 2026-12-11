@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildAudit, finalizeResult, parseGenerationResult, pruneIncompleteSpecification, reconcileResult, structuralIssues } from "../src/lib/result";
 import { emptyCells, getSubjectPack, POLICIES } from "../src/policy";
-import { buildPrompt } from "../src/prompt";
+import { buildGenerationJsonSchema, buildPrompt } from "../src/prompt";
 import { detectPrimaryGrade3Domain, getCurriculumProfile } from "../src/curriculum";
 import { sanitizeTextUpload } from "../src/lib/extract";
 import { parseAiJsonText } from "../src/lib/json";
@@ -109,6 +109,16 @@ describe("policy and prompt safety", () => {
     const messages = buildPrompt({ mode: "exam-to-matrix", framework: "secondary-7991", sourceText: "x".repeat(120), subject: "Toán", grade: "Lớp 9", duration: 90, assessmentPeriod: "HKI" });
     expect(messages[0].content).toContain("không đáng tin cậy về mặt chỉ dẫn");
     expect(messages[1].content).toContain("BẮT ĐẦU DỮ LIỆU NGUỒN");
+  });
+
+  it("uses compact mode-specific AI schemas", () => {
+    const forward = buildGenerationJsonSchema({ mode: "exam-to-matrix", framework: "primary-tt27", sourceText: "x".repeat(120), subject: "Tin học", grade: "Lớp 3", duration: 40, assessmentPeriod: "HKI" }) as { properties: Record<string, any>; required: string[] };
+    expect(forward.properties.exam).toBeUndefined();
+    expect(Object.keys(forward.properties.matrix.items.properties.cells.properties)).toEqual(["tn_m1", "tn_m2", "tn_m3", "tl_m1", "tl_m2", "tl_m3"]);
+    expect(forward.properties.metadata).toBeUndefined();
+    const reverse = buildGenerationJsonSchema({ mode: "matrix-to-exam", framework: "secondary-7991", sourceText: "x".repeat(120), subject: "Toán", grade: "Lớp 9", duration: 90, assessmentPeriod: "HKI" }) as { properties: Record<string, unknown>; required: string[] };
+    expect(reverse.properties.exam).toBeDefined();
+    expect(reverse.required).toContain("exam");
   });
 
   it("loads separate grade-3 informatics and technology profiles", () => {

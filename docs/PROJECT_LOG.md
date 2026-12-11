@@ -255,3 +255,11 @@ Nhật ký chỉ thêm mới. Mỗi mục ghi thời gian theo múi giờ Asia/H
 - Thêm regression test cho đúng tình huống này; `pnpm run check` đạt 14/14 test.
 - Bước tiếp theo: triển khai và lặp lại kiểm thử production.
 
+## 2026-12-11 12:01 — Tách schema AI theo chế độ/framework
+
+- Lượt production sau phục hồi dòng dở dang kéo dài đến timeout nhận header phía client; hợp đồng JSON chung vẫn quá nặng.
+- Thay đổi kiến trúc: đề → ma trận không còn yêu cầu trường `exam`; AI không lặp metadata/mode/framework do Worker gắn tất định; cells chỉ còn 6 khóa Tiểu học hoặc 12 khóa trung học và được phép bỏ khóa trống.
+- Chiều ma trận → đề vẫn bắt buộc trường `exam`; enum mức độ/dạng câu được thu hẹp đúng hồ sơ hiện tại.
+- Thêm test schema cho cả hai chiều; `pnpm run check` đạt 15/15 test.
+- Bước tiếp theo: triển khai và chạy lại smoke test cuối.
+
