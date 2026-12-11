@@ -4,6 +4,23 @@ import type { AuditCheck, AutomatedAudit, GenerationResult, MatrixCellKey, Speci
 
 export const MATRIX_KEYS = ALL_MATRIX_KEYS;
 
+const VALID_FORMATS = new Set(["MC", "TF", "SA", "ER", "MATCH", "FILL", "ORAL", "PRACTICAL"]);
+const VALID_LEVELS = new Set(["B", "H", "VD", "M1", "M2", "M3"]);
+
+export function pruneIncompleteSpecification(value: unknown): { rows: unknown[]; removed: number } {
+  if (!Array.isArray(value)) return { rows: [], removed: 0 };
+  const rows = value.filter((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+    const row = item as Record<string, unknown>;
+    return typeof row.no === "number" && Number.isInteger(row.no) && row.no > 0
+      && ["topic", "unit", "requirement", "competency", "questionIds"].every((key) => typeof row[key] === "string" && Boolean((row[key] as string).trim()))
+      && typeof row.format === "string" && VALID_FORMATS.has(row.format)
+      && typeof row.level === "string" && VALID_LEVELS.has(row.level)
+      && typeof row.points === "number" && row.points > 0;
+  });
+  return { rows, removed: value.length - rows.length };
+}
+
 export function parseGenerationResult(value: unknown): GenerationResult {
   const parsed = generationResultSchema.safeParse(value);
   if (!parsed.success) {

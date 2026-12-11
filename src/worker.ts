@@ -1,5 +1,5 @@
 import { buildPrompt, GENERATION_JSON_SCHEMA } from "./prompt";
-import { finalizeResult, parseGenerationResult, structuralIssues } from "./lib/result";
+import { finalizeResult, parseGenerationResult, pruneIncompleteSpecification, structuralIssues } from "./lib/result";
 import { getPolicy, POLICY_VERSION } from "./policy";
 import { detectPrimaryGrade3Domain, getCurriculumProfile } from "./curriculum";
 import { generateRequestSchema } from "./schema";
@@ -46,6 +46,8 @@ function normalizeAiResult(value: unknown, input: GenerateRequest): unknown {
   const selectedDomain = /tin học\s*(?:và|&)\s*công nghệ|công nghệ\s*(?:và|&)\s*tin học/i.test(input.subject)
     ? "mixed" : /tin học/i.test(input.subject) ? "informatics" : /công nghệ/i.test(input.subject) ? "technology" : null;
   const warnings = Array.isArray(unwrapped.warnings) ? unwrapped.warnings.filter((item): item is string => typeof item === "string") : [];
+  const specification = pruneIncompleteSpecification(unwrapped.specification);
+  if (specification.removed) warnings.push(`Đã phát hiện và loại ${specification.removed} dòng đặc tả AI không hoàn chỉnh; hệ thống sẽ kiểm tra tổng điểm và yêu cầu sửa nếu thiếu.`);
   if (detectedDomain && selectedDomain && detectedDomain !== selectedDomain && detectedDomain !== "mixed" && selectedDomain !== "mixed") {
     warnings.push(`Nguồn được nhận diện là ${detectedDomain === "technology" ? "Công nghệ" : "Tin học"} lớp 3 nhưng môn đang chọn là ${input.subject}; không được dùng đầu ra trước khi sửa đúng môn.`);
   }
@@ -53,6 +55,7 @@ function normalizeAiResult(value: unknown, input: GenerateRequest): unknown {
     ...unwrapped,
     mode: input.mode,
     framework: input.framework,
+    specification: specification.rows,
     metadata: {
       ...metadata,
       subject: input.subject,

@@ -248,3 +248,10 @@ Nhật ký chỉ thêm mới. Mỗi mục ghi thời gian theo múi giờ Asia/H
 - Thêm regression test JSON thiếu dấu phẩy; `pnpm run check` đạt với 13/13 test.
 - Bước tiếp theo: triển khai bản sửa và lặp lại smoke test Công nghệ, sau đó Tin học.
 
+## 2026-12-11 11:52 — Chặn và phục hồi dòng đặc tả dở dang
+
+- Lượt smoke test sau sửa JSON tiến thêm đến Zod, nhưng bị chặn vì dòng đặc tả cuối thiếu dạng, mức, mã câu và điểm.
+- Thêm bước chỉ loại dòng không đủ trường bắt buộc trước Zod. Mọi tổng điểm sau đó vẫn được kiểm tra; thiếu điểm sẽ kích hoạt lượt AI repair có kiểm soát, không được đánh dấu đạt.
+- Thêm regression test cho đúng tình huống này; `pnpm run check` đạt 14/14 test.
+- Bước tiếp theo: triển khai và lặp lại kiểm thử production.
+

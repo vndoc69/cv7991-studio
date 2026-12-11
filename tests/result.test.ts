@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAudit, finalizeResult, parseGenerationResult, reconcileResult, structuralIssues } from "../src/lib/result";
+import { buildAudit, finalizeResult, parseGenerationResult, pruneIncompleteSpecification, reconcileResult, structuralIssues } from "../src/lib/result";
 import { emptyCells, getSubjectPack, POLICIES } from "../src/policy";
 import { buildPrompt } from "../src/prompt";
 import { detectPrimaryGrade3Domain, getCurriculumProfile } from "../src/curriculum";
@@ -19,6 +19,13 @@ function secondary(overrides: Record<string, unknown> = {}) {
 describe("runtime validation and reconciliation", () => {
   it("repairs common missing-comma JSON syntax before schema validation", () => {
     expect(parseAiJsonText('{"rows":[{"no":1} {"no":2}]}')).toEqual({ rows: [{ no: 1 }, { no: 2 }] });
+  });
+
+  it("prunes only incomplete specification rows so score audit can trigger repair", () => {
+    const complete = secondary().specification[0];
+    const output = pruneIncompleteSpecification([complete, { no: 2, topic: "Dở dang", requirement: "Thiếu trường" }]);
+    expect(output.rows).toEqual([complete]);
+    expect(output.removed).toBe(1);
   });
 
   it("rejects malformed payloads with runtime schema", () => expect(() => parseGenerationResult({ title: "Thiếu" })).toThrow(/sai cấu trúc/));
