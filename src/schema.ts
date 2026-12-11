@@ -22,7 +22,7 @@ export const generationResultSchema = z.object({
   metadata: z.object({
     subject: z.string().min(1), grade: z.string().min(1), duration: z.number().positive(), totalScore: z.number().positive(),
     assessmentPeriod: z.string().default("Kiểm tra định kì"), bookSeries: z.string().default(""),
-    regulations: z.array(z.string()).default([]), policyVersion: z.string().default("2026.12"),
+    regulations: z.array(z.string()).default([]), policyVersion: z.string().default("2026.12.1"), curriculumProfile: z.string().default("general"),
   }),
   matrix: z.array(z.object({
     no: z.number().int().positive(), topic: z.string().min(1), unit: z.string().min(1), cells: matrixCellsSchema,

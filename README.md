@@ -1,6 +1,6 @@
 # Khảo thí Studio
 
-Ứng dụng hỗ trợ giáo viên Tiểu học, THCS và THPT tạo, đối soát đề kiểm tra, ma trận và bản đặc tả theo hồ sơ quy định tương ứng.
+Ứng dụng hỗ trợ giáo viên Tiểu học, THCS và THPT tạo, đối soát đề kiểm tra, ma trận và bản đặc tả theo hồ sơ quy định tương ứng. Chính sách `2026.12.1` có hồ sơ chuyên biệt Tin học lớp 3, Công nghệ lớp 3 và môn tích hợp, tự nhận diện nguồn để tránh đánh tráo hai phần.
 
 - Ứng dụng: <https://cv7991-studio.vndoc-reports-094bdb.workers.dev>
 - Repository: <https://github.com/vndoc69/cv7991-studio>
@@ -8,7 +8,7 @@
 ## Hai hồ sơ chuyên môn
 
 - **THCS/THPT:** cấu trúc tham chiếu Công văn 7991/BGDĐT-GDTrH; ba mức Biết – Hiểu – Vận dụng; bốn dạng MC, Đúng–Sai, trả lời ngắn, tự luận.
-- **Tiểu học:** Thông tư 27/2020/TT-BGDĐT đã được sửa đổi bởi Thông tư 89/2026/TT-BGDĐT; ba mức M1 – M2 – M3; dạng câu linh hoạt theo môn và lứa tuổi; thang điểm 10, điểm cuối không dùng số thập phân.
+- **Tiểu học:** Thông tư 27/2020/TT-BGDĐT đã được sửa đổi bởi Thông tư 89/2026/TT-BGDĐT, kết hợp chương trình theo Thông tư 32/2018 và các sửa đổi hiện hành; ba mức M1 – M2 – M3; dạng câu linh hoạt theo môn và lứa tuổi; thang điểm 10, điểm cuối không dùng số thập phân.
 
 ## Tính năng
 

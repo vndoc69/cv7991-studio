@@ -7,6 +7,22 @@ import type { ExtractionResult } from "../types";
 GlobalWorkerOptions.workerSrc = pdfWorker;
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
+export function sanitizeTextUpload(text: string, fileName = "tệp"): { text: string; warnings: string[] } {
+  let embeddedImages = 0;
+  const cleaned = text.replace(/data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+/gi, () => {
+    embeddedImages += 1;
+    return `[ẢNH NHÚNG ĐÃ LƯỢC BỎ TRONG ${fileName}]`;
+  });
+  const warnings: string[] = [];
+  if (embeddedImages) {
+    warnings.push(`${fileName}: đã lược bỏ ${embeddedImages} ảnh base64 nhúng để tránh gửi dữ liệu ảnh thô; cần đối chiếu ảnh gốc.`);
+    if (cleaned.replace(/\[ẢNH NHÚNG[^\]]+\]|[#*_>`|\s-]/g, "").length < 200) {
+      warnings.push(`${fileName}: tài liệu Markdown gần như chỉ chứa ảnh; hãy tải bản PDF/DOCX có OCR hoặc dán phần chữ cần dùng.`);
+    }
+  }
+  return { text: cleaned, warnings };
+}
+
 function xmlText(node: Element): string {
   return Array.from(node.getElementsByTagNameNS("*", "t")).map((item) => item.textContent ?? "").join("").replace(/\s+/g, " ").trim();
 }
@@ -95,7 +111,9 @@ export async function extractFiles(files: File[]): Promise<ExtractionResult> {
       const output = await extractPdf(file); ({ text, pages, ocrPages } = output); fileWarnings = output.warnings;
     } else if (extension === "docx") {
       const output = await extractDocx(file); text = output.text; fileWarnings = output.warnings;
-    } else if (["txt", "md"].includes(extension ?? "")) text = await file.text();
+    } else if (["txt", "md"].includes(extension ?? "")) {
+      const output = sanitizeTextUpload(await file.text(), file.name); text = output.text; fileWarnings = output.warnings;
+    }
     else throw new Error(`${file.name}: chỉ hỗ trợ DOCX, PDF, TXT và Markdown.`);
     if (!text.trim()) fileWarnings.push(`${file.name}: không trích xuất được nội dung chữ.`);
     chunks.push(`===== TỆP: ${file.name} =====\n${text.trim()}`);

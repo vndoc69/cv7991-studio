@@ -1,6 +1,7 @@
 import { buildPrompt, GENERATION_JSON_SCHEMA } from "./prompt";
 import { finalizeResult, parseGenerationResult, structuralIssues } from "./lib/result";
 import { getPolicy, POLICY_VERSION } from "./policy";
+import { detectPrimaryGrade3Domain, getCurriculumProfile } from "./curriculum";
 import { generateRequestSchema } from "./schema";
 import type { GenerateRequest } from "./types";
 
@@ -49,6 +50,14 @@ function normalizeAiResult(value: unknown, input: GenerateRequest): unknown {
   if (!isRecord(unwrapped)) return unwrapped;
   const metadata = isRecord(unwrapped.metadata) ? unwrapped.metadata : {};
   const policy = getPolicy(input.framework);
+  const curriculumProfile = getCurriculumProfile(input);
+  const detectedDomain = detectPrimaryGrade3Domain(input.sourceText);
+  const selectedDomain = /tin học\s*(?:và|&)\s*công nghệ|công nghệ\s*(?:và|&)\s*tin học/i.test(input.subject)
+    ? "mixed" : /tin học/i.test(input.subject) ? "informatics" : /công nghệ/i.test(input.subject) ? "technology" : null;
+  const warnings = Array.isArray(unwrapped.warnings) ? unwrapped.warnings.filter((item): item is string => typeof item === "string") : [];
+  if (detectedDomain && selectedDomain && detectedDomain !== selectedDomain && detectedDomain !== "mixed" && selectedDomain !== "mixed") {
+    warnings.push(`Nguồn được nhận diện là ${detectedDomain === "technology" ? "Công nghệ" : "Tin học"} lớp 3 nhưng môn đang chọn là ${input.subject}; không được dùng đầu ra trước khi sửa đúng môn.`);
+  }
   return {
     ...unwrapped,
     mode: input.mode,
@@ -63,8 +72,9 @@ function normalizeAiResult(value: unknown, input: GenerateRequest): unknown {
       bookSeries: input.bookSeries || "",
       regulations: policy.regulations,
       policyVersion: POLICY_VERSION,
+      curriculumProfile: curriculumProfile?.id ?? "general",
     },
-    warnings: Array.isArray(unwrapped.warnings) ? unwrapped.warnings : [],
+    warnings,
   };
 }
 

@@ -76,6 +76,7 @@ export interface GenerationResult {
     bookSeries: string;
     regulations: string[];
     policyVersion: string;
+    curriculumProfile: string;
   };
   matrix: MatrixRow[];
   specification: SpecificationRow[];

@@ -2,13 +2,14 @@ import { useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowRight, CheckCircle2, Download, FileJson, FileText, LoaderCircle, RefreshCw, ShieldCheck, Sparkles, UploadCloud } from "lucide-react";
 import { finalizeResult, parseGenerationResult } from "./lib/result";
 import { POLICIES, PRIMARY_KEYS, SECONDARY_KEYS } from "./policy";
+import { detectPrimaryGrade3Domain, getCurriculumProfile } from "./curriculum";
 import type { AssessmentFramework, ExtractionResult, GenerateResponse, GenerationMode, GenerationResult, MatrixCellKey } from "./types";
 
 const tabs: Array<{ mode: GenerationMode; title: string; description: string }> = [
   { mode: "exam-to-matrix", title: "Đề → Ma trận", description: "Lập ma trận và bản đặc tả từ đề Word/PDF." },
   { mode: "matrix-to-exam", title: "Ma trận → Đề", description: "Soạn đề, đáp án từ ma trận/bản đặc tả." },
 ];
-const subjects = ["Toán", "Ngữ văn", "Tiếng Việt", "Tiếng Anh", "Khoa học", "Khoa học tự nhiên", "Vật lí", "Hoá học", "Sinh học", "Lịch sử", "Địa lí", "Lịch sử và Địa lí", "Tin học", "Công nghệ", "Giáo dục công dân", "Đạo đức", "Khác"];
+const subjects = ["Toán", "Ngữ văn", "Tiếng Việt", "Tiếng Anh", "Khoa học", "Khoa học tự nhiên", "Vật lí", "Hoá học", "Sinh học", "Lịch sử", "Địa lí", "Lịch sử và Địa lí", "Tin học", "Công nghệ", "Tin học và Công nghệ", "Giáo dục công dân", "Đạo đức", "Khác"];
 const secondaryLabels: Array<[MatrixCellKey, string]> = [
   ["mc_b", "MC-B"], ["mc_h", "MC-H"], ["mc_vd", "MC-VD"], ["tf_b", "Đ/S-B"], ["tf_h", "Đ/S-H"], ["tf_vd", "Đ/S-VD"],
   ["sa_b", "TLN-B"], ["sa_h", "TLN-H"], ["sa_vd", "TLN-VD"], ["er_b", "TL-B"], ["er_h", "TL-H"], ["er_vd", "TL-VD"],
@@ -47,6 +48,8 @@ function App() {
   const policy = POLICIES[framework];
   const activeTab = useMemo(() => tabs.find((tab) => tab.mode === mode)!, [mode]);
   const levelLabels = framework === "primary-tt27" ? primaryLabels : secondaryLabels;
+  const curriculumProfile = useMemo(() => getCurriculumProfile({ framework, subject, grade }), [framework, subject, grade]);
+  const detectedDomain = useMemo(() => detectPrimaryGrade3Domain(sourceText), [sourceText]);
   const canApprove = Boolean(result && result.audit?.status !== "blocked" && reviewed.every(Boolean));
 
   function changeFramework(next: AssessmentFramework) {
@@ -64,6 +67,13 @@ function App() {
       const output = await extractFiles(selected);
       let text = output.text;
       const warnings = [...output.warnings];
+      const detected = detectPrimaryGrade3Domain(text);
+      if (detected) {
+        setFramework("primary-tt27"); setGrade("Lớp 3"); setDuration(40);
+        if (detected === "technology") { setSubject("Công nghệ"); warnings.push("Đã nhận diện nguồn là Công nghệ lớp 3 và tự chọn đúng hồ sơ TT27/TT32."); }
+        else if (detected === "informatics") { setSubject("Tin học"); warnings.push("Đã nhận diện nguồn là Tin học lớp 3 và tự chọn đúng hồ sơ TT27/TT32."); }
+        else { setSubject("Tin học và Công nghệ"); warnings.push("Đã nhận diện nguồn gồm cả Tin học và Công nghệ lớp 3; các dòng sẽ được tách rõ theo phần."); }
+      }
       if (text.length > 45_000) {
         text = `${text.slice(0, 22_000)}\n\n[... PHẦN GIỮA ĐÃ LƯỢC BỎ DO GIỚI HẠN; CẦN RÀ SOÁT ...]\n\n${text.slice(-22_000)}`;
         warnings.push("Tổng nội dung vượt 45.000 ký tự: hệ thống giữ phần đầu và cuối. Nên chỉ tải tài liệu đúng phạm vi kiểm tra.");
@@ -113,7 +123,7 @@ function App() {
       <div className="eyebrow"><Sparkles size={16} /> Trợ lý khảo thí đa cấp học</div>
       <h1>Từ đề thi đến ma trận<br /><span>có căn cứ, có kiểm soát.</span></h1>
       <p>Đọc Word/PDF, tạo và đối soát đề – ma trận – bản đặc tả cho Tiểu học, THCS và THPT theo hồ sơ quy định tương ứng.</p>
-      <div className="hero-points"><span><CheckCircle2 /> CV 7991 cho trung học</span><span><CheckCircle2 /> TT 27/2020 + TT 89/2026 cho Tiểu học</span><span><CheckCircle2 /> Word A4/A3 có phiếu duyệt</span></div>
+      <div className="hero-points"><span><CheckCircle2 /> CV 7991 cho trung học</span><span><CheckCircle2 /> TT 27 + TT 32 hiện hành cho Tiểu học</span><span><CheckCircle2 /> Word A4/A3 có phiếu duyệt</span></div>
     </section>
 
     <section className="workspace">
@@ -141,6 +151,8 @@ function App() {
           <label>Bộ sách/tài liệu dạy học<input value={bookSeries} onChange={(event) => setBookSeries(event.target.value)} placeholder="Ví dụ: Kết nối tri thức" /></label>
           <label>Yêu cầu cần đạt/tham chiếu chương trình<textarea className="small" value={curriculumReference} onChange={(event) => setCurriculumReference(event.target.value)} placeholder="Dán YCCĐ hoặc phạm vi kiến thức đã thống nhất của tổ chuyên môn…" /></label>
           <label>Yêu cầu bổ sung<textarea className="small" value={instructions} onChange={(event) => setInstructions(event.target.value)} placeholder="Ví dụ: ưu tiên câu hỏi thực tiễn, phạm vi chương 1–3…" /></label>
+          {curriculumProfile && <div className="process-note"><ShieldCheck /><div><b>{curriculumProfile.name}</b><span>Hồ sơ: {curriculumProfile.id}. Hệ thống bám YCCĐ TT32, dùng M1–M3 theo TT27 và không coi đề mẫu là quy định bắt buộc.</span></div></div>}
+          {detectedDomain && framework === "primary-tt27" && <div className="process-note"><CheckCircle2 /><div><b>Đã nhận diện nội dung nguồn</b><span>{detectedDomain === "technology" ? "Công nghệ lớp 3" : detectedDomain === "informatics" ? "Tin học lớp 3" : "Có cả phần Tin học và Công nghệ lớp 3"}. Hãy giữ môn học khớp với nhận diện này.</span></div></div>}
           <div className="process-note"><ShieldCheck /><div><b>Xử lý riêng tư có giới hạn</b><span>Tệp được đọc tại trình duyệt; văn bản được gửi tới Cloudflare Workers AI để tạo kết quả và không được ứng dụng lưu vào cơ sở dữ liệu. Không tải dữ liệu cá nhân của học sinh.</span></div></div>
           {error && <div className="error"><AlertTriangle />{error}</div>}
           <button className="primary" onClick={() => void generate()} disabled={status !== "idle"}>{status === "generating" ? <><LoaderCircle className="spin" />Đang tạo, sửa lỗi và đối soát…</> : <><Sparkles />{mode === "exam-to-matrix" ? "Tạo ma trận & đặc tả" : "Tạo đề thi & đáp án"}<ArrowRight /></>}</button>
@@ -163,7 +175,7 @@ function App() {
       <div className="teacher-review"><h3>Xác nhận của giáo viên trước khi xuất bản đã duyệt</h3>{["Đã đối chiếu phạm vi chương trình và yêu cầu cần đạt.", "Đã kiểm tra kiến thức, ngữ liệu, công thức và dữ kiện.", "Đã tự giải/kiểm tra đáp án và hướng dẫn chấm.", "Đã kiểm tra tổng điểm, mức độ, dạng câu và định dạng in."].map((label, index) => <label key={label}><input type="checkbox" checked={reviewed[index]} onChange={(event) => setReviewed((current) => current.map((value, position) => position === index ? event.target.checked : value))} />{label}</label>)}<p>{result.audit?.status === "blocked" ? "Cần sửa các lỗi đỏ trong mục Kiểm định trước khi có thể xuất Word đã duyệt." : reviewed.every(Boolean) ? "Đủ điều kiện xuất bản Word đã duyệt." : "Word dự thảo vẫn tải được; Word đã duyệt chỉ mở sau khi xác nhận đủ 4 mục."}</p></div>
       <p className="review-disclaimer">AI và kiểm định tự động chỉ hỗ trợ soạn thảo, không thay thế phê duyệt chuyên môn của tổ/nhà trường.</p>
     </section>}
-    <footer><b>Khảo thí Studio</b><span>Nguồn mở · Chính sách phiên bản 2026.12 · Dành cho giáo viên Việt Nam.</span></footer>
+    <footer><b>Khảo thí Studio</b><span>Nguồn mở · Chính sách phiên bản 2026.12.1 · Dành cho giáo viên Việt Nam.</span></footer>
   </main>;
 }
 

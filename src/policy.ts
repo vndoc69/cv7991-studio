@@ -1,6 +1,6 @@
 import type { AssessmentFramework, CognitiveLevel, MatrixCellKey, QuestionFormat } from "./types";
 
-export const POLICY_VERSION = "2026.12";
+export const POLICY_VERSION = "2026.12.1";
 
 export interface PolicyProfile {
   id: AssessmentFramework;
@@ -37,7 +37,10 @@ export const POLICIES: Record<AssessmentFramework, PolicyProfile> = {
   },
   "primary-tt27": {
     id: "primary-tt27", name: "Tiểu học — Thông tư 27", scope: "Bài kiểm tra định kì cấp tiểu học",
-    regulations: ["Thông tư 27/2020/TT-BGDĐT", "Thông tư 89/2026/TT-BGDĐT sửa đổi quy định đánh giá học sinh"],
+    regulations: [
+      "Thông tư 27/2020/TT-BGDĐT, được sửa đổi bởi Thông tư 89/2026/TT-BGDĐT",
+      "Thông tư 32/2018/TT-BGDĐT, được sửa đổi bởi Thông tư 20/2021, 13/2022 và 17/2025/TT-BGDĐT",
+    ],
     levels: ["M1", "M2", "M3"], formats: ["MC", "ER", "MATCH", "FILL", "ORAL", "PRACTICAL"], matrixKeys: PRIMARY_KEYS,
     gradeOptions: ["Lớp 1", "Lớp 2", "Lớp 3", "Lớp 4", "Lớp 5"], defaultDuration: 40,
     rules: [
@@ -46,6 +49,7 @@ export const POLICIES: Record<AssessmentFramework, PolicyProfile> = {
       "Bài kiểm tra được chấm theo thang điểm 10, không dùng điểm thập phân ở điểm cuối cùng.",
       "Ngôn ngữ ngắn gọn, rõ ràng, phù hợp tâm sinh lý và khả năng đọc của học sinh tiểu học.",
       "Với môn có đánh giá thực hành hoặc nói, nêu tiêu chí/rubric quan sát được.",
+      "Điều chỉnh hình thức, thời gian và phương tiện đánh giá phù hợp với học sinh khuyết tật khi hồ sơ nguồn có yêu cầu; không hạ thấp yêu cầu cần đạt một cách tuỳ tiện.",
     ],
   },
 };
@@ -61,6 +65,7 @@ const SUBJECT_PACKS: Array<{ match: RegExp; competencies: string[]; guidance: st
   { match: /lịch sử.*địa lí|địa lí.*lịch sử|lịch sử và địa lí/i, competencies: ["Năng lực lịch sử", "Năng lực địa lí", "Tìm hiểu lịch sử và địa lí", "Vận dụng kiến thức, kĩ năng"], guidance: "Kiểm tra niên đại, địa danh, bản đồ và nguồn tư liệu." },
   { match: /lịch sử/i, competencies: ["Tìm hiểu lịch sử", "Nhận thức và tư duy lịch sử", "Vận dụng kiến thức, kĩ năng"], guidance: "Kiểm tra niên đại, nhân vật, sự kiện và nguồn tư liệu." },
   { match: /địa lí/i, competencies: ["Nhận thức khoa học địa lí", "Tìm hiểu địa lí", "Vận dụng kiến thức, kĩ năng"], guidance: "Kiểm tra bản đồ, số liệu, đơn vị, phạm vi lãnh thổ và thời điểm thống kê." },
+  { match: /tin học\s*(?:và|&)\s*công nghệ|công nghệ\s*(?:và|&)\s*tin học/i, competencies: ["Sử dụng và quản lí phương tiện công nghệ thông tin", "Ứng xử phù hợp trong môi trường số", "Giải quyết vấn đề với sự hỗ trợ của công nghệ", "Nhận thức công nghệ", "Giao tiếp công nghệ", "Sử dụng công nghệ", "Đánh giá công nghệ", "Thiết kế kĩ thuật"], guidance: "Tách rõ phần Tin học và phần Công nghệ trong từng dòng; tình huống số, sản phẩm và thao tác phải an toàn, có tiêu chí quan sát được." },
   { match: /tin học/i, competencies: ["Sử dụng và quản lí phương tiện công nghệ thông tin", "Ứng xử phù hợp trong môi trường số", "Giải quyết vấn đề với sự hỗ trợ của công nghệ"], guidance: "Tình huống số phải an toàn; rubric thực hành nêu sản phẩm và tiêu chí quan sát được." },
   { match: /công nghệ/i, competencies: ["Nhận thức công nghệ", "Giao tiếp công nghệ", "Sử dụng công nghệ", "Đánh giá công nghệ", "Thiết kế kĩ thuật"], guidance: "Nêu rõ sản phẩm, quy trình, yêu cầu an toàn và tiêu chí thực hành." },
   { match: /giáo dục công dân|đạo đức/i, competencies: ["Điều chỉnh hành vi", "Phát triển bản thân", "Tìm hiểu và tham gia hoạt động kinh tế – xã hội"], guidance: "Tình huống phù hợp pháp luật, đạo đức, lứa tuổi; không yêu cầu thông tin cá nhân." },

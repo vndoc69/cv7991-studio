@@ -3,9 +3,9 @@
 ## Current
 
 - Mục tiêu: xây dựng và triển khai ứng dụng tạo đề thi, ma trận và bảng đặc tả theo Công văn 7991.
-- Giai đoạn hiện tại: nâng cấp production đa cấp học và tăng độ tin cậy chuyên môn.
+- Giai đoạn hiện tại: bổ sung hồ sơ chuyên biệt Tin học/Công nghệ lớp 3 và triển khai production.
 - Trạng thái tổng: `IN_PROGRESS`.
-- Cập nhật gần nhất: 2026-12-08 15:40 (Asia/Ho_Chi_Minh).
+- Cập nhật gần nhất: 2026-12-11 11:38 (Asia/Ho_Chi_Minh).
 
 ## Completed
 
@@ -28,6 +28,12 @@
 - [x] Chuyển production sang `@cf/qwen/qwen3.8-27b`, hỗ trợ cả hai dạng response envelope và xác minh hai chiều bằng smoke test thật.
 - [x] Kết nối GitHub `vndoc69/cv7991-studio` với Cloudflare Workers Builds; mọi commit lên `main` tự chạy kiểm tra và triển khai.
 - [x] Sửa khai báo pnpm workspace; Workers Builds `b0e3fdf4-166a-423e-8fe5-a11481f99b63` hoàn tất thành công từ commit `e1b2388ba3a922d692ecbaf5e2c93fb5ce4342fa`; URL production và health đều HTTP 200.
+- [x] Nâng policy lên `2026.12.1`, bổ sung TT32/2018 và các sửa đổi hiện hành vào hồ sơ Tiểu học.
+- [x] Tạo riêng hồ sơ YCCĐ Tin học lớp 3, Công nghệ lớp 3 và hồ sơ tích hợp; không dùng đề Công nghệ làm mẫu kiến thức cho Tin học.
+- [x] Đối chiếu mẫu Công nghệ 3 Kết nối tri thức: giữ sáu nội dung HKI làm dấu vết nguồn, không biến cấu trúc 8 TN + 2 TL thành tỉ lệ pháp lý bắt buộc.
+- [x] Tự nhận diện nguồn Tin học/Công nghệ lớp 3, tự chọn đúng hồ sơ; chặn xuất Word đã duyệt khi môn chọn lệch nội dung nguồn.
+- [x] Điều chỉnh kiểm định phương án MC: Tiểu học tối thiểu 3, trung học tối thiểu 4; thêm làm sạch ảnh base64 trong Markdown.
+- [x] `pnpm run check` đạt: build, typecheck và 12/12 unit/regression test.
 
 ## In progress
 
@@ -47,7 +53,8 @@
 - [x] Thêm màn hình chỉnh sửa, checklist giáo viên duyệt và khóa xuất bản chính thức.
 - [x] Tăng bảo vệ API, quyền riêng tư, chống prompt injection và giới hạn lạm dụng.
 - [x] Mở rộng unit/regression test lên 8 ca và kiểm tra trực quan desktop/chuyển hồ sơ Tiểu học.
-- [ ] Đẩy GitHub, theo dõi Workers Builds và smoke test production hai cấp học.
+- [x] Bổ sung hồ sơ chuyên biệt Tin học/Công nghệ lớp 3 theo TT27/TT32 và mẫu nguồn.
+- [ ] Đẩy GitHub, theo dõi Workers Builds và smoke test production Tin học/Công nghệ lớp 3.
 
 ## Failed / blocked
 
@@ -90,9 +97,9 @@
 
 ## Next
 
-1. Hoàn tất các hạng mục nâng cấp đang thực hiện.
-2. Chạy bộ kiểm tra và corpus mẫu cho THCS–THPT, Tiểu học.
-3. Triển khai production và cập nhật bàn giao cuối.
+1. Commit và đồng bộ mã nguồn lên GitHub `main`.
+2. Theo dõi Workers Builds đến khi thành công.
+3. Smoke test production cho Công nghệ lớp 3 và Tin học lớp 3; cập nhật bàn giao cuối.
 
 ## Handoff
 

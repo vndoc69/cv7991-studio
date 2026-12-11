@@ -228,3 +228,15 @@ Nhật ký chỉ thêm mới. Mỗi mục ghi thời gian theo múi giờ Asia/H
 - Kiểm tra giao diện desktop đạt; chuyển sang hồ sơ Tiểu học tự đổi căn cứ, lớp 1–5 và thời lượng 40 phút.
 - Inference qua dev remote bị timeout/malformed; đã thêm Qwen chính + Gemma dự phòng cả lỗi gọi và lỗi schema. Bước tiếp theo: đẩy GitHub, theo dõi Workers Builds và smoke production hai hồ sơ.
 
+## 2026-12-11 11:38 — Bổ sung Tin học/Công nghệ lớp 3
+
+- Kết quả mã nguồn: hoàn thành; đang chờ triển khai production.
+- Đối chiếu TT27, TT32 và đề mẫu: đề đính kèm là Công nghệ lớp 3, không phải Tin học. Hệ thống nay có ba hồ sơ riêng: Tin học, Công nghệ và Tin học–Công nghệ lớp 3.
+- Hồ sơ Công nghệ giữ sáu nội dung HKI của mẫu Kết nối tri thức; cấu trúc 8 câu trắc nghiệm + 2 câu tự luận chỉ là dấu vết mẫu, không phải tỉ lệ bắt buộc.
+- Hồ sơ Tin học bám các chủ đề A–F và YCCĐ lớp 3; chủ đề lựa chọn chỉ được dùng khi nguồn/kế hoạch dạy học xác nhận.
+- Thêm tự nhận diện tài liệu, tự chọn TT27/TT32–lớp 3–môn phù hợp, cảnh báo/chặn khi người dùng chọn nhầm Tin học với Công nghệ.
+- Điều chỉnh kiểm định câu MC cho Tiểu học tối thiểu 3 phương án phân biệt; trung học vẫn tối thiểu 4. Thêm loại ảnh base64 nhúng trong Markdown scan.
+- `pnpm run check` đạt: Cloudflare build, TypeScript và 12/12 test.
+- Sự cố có kiểm soát: các tệp bản sao hậu tố “ 2” ngoài mã nguồn chính làm typecheck lỗi; đã giữ nguyên dữ liệu và loại đúng mẫu tên này khỏi biên dịch bằng `tsconfig.json`.
+- Bước tiếp theo: đẩy GitHub, chờ Workers Builds và smoke test production hai môn.
+

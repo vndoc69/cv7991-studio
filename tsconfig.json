@@ -18,6 +18,7 @@
     "allowImportingTsExtensions": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "tests", "vite.config.ts", "vite.preview.config.ts", "vitest.config.ts", "cloudflare.config.ts", ".cloudflare/types"]
+  "include": ["src", "tests", "vite.config.ts", "vite.preview.config.ts", "vitest.config.ts", "cloudflare.config.ts", ".cloudflare/types"],
+  "exclude": ["**/* 2.ts", "**/* 2.tsx"]
 }
 

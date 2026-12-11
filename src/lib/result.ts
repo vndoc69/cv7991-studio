@@ -81,6 +81,8 @@ export function buildAudit(result: GenerationResult): AutomatedAudit {
   if (result.framework === "primary-tt27") {
     checks.push(check("primary-score", "Thang điểm Tiểu học", expected === 10 && Number.isInteger(expected) ? "pass" : "error", expected === 10 ? "10 điểm, điểm cuối không dùng số thập phân." : `Tổng điểm đang là ${expected}.`));
   }
+  const domainMismatch = result.warnings.filter((warning) => /nguồn được nhận diện là .+ lớp 3 nhưng môn đang chọn/i.test(warning));
+  checks.push(check("subject-domain", "Môn học khớp nội dung nguồn", domainMismatch.length ? "error" : "pass", domainMismatch[0] ?? "Không phát hiện nhầm phần Tin học/Công nghệ."));
 
   if (result.mode === "matrix-to-exam") {
     if (!result.exam?.sections.length) {
@@ -94,8 +96,9 @@ export function buildAudit(result: GenerationResult): AutomatedAudit {
       checks.push(check("exam-total", "Tổng điểm đề", close(examTotal, expected) ? "pass" : "error", `${examTotal.toFixed(2)} / ${expected.toFixed(2)} điểm`));
       const missingMap = questions.filter((question) => !result.specification.some((row) => comparable(row.questionIds).includes(comparable(question.id))));
       checks.push(check("question-map", "Ánh xạ đề ↔ đặc tả", missingMap.length ? "error" : "pass", missingMap.length ? `Chưa ánh xạ: ${missingMap.map((q) => q.id).join(", ")}` : "Mọi câu đều có dòng đặc tả."));
-      const badSection = questions.filter((question) => question.sectionFormat === "MC" && (!question.options || question.options.length < 4 || new Set(question.options.map(comparable)).size < 4));
-      checks.push(check("mc-options", "Phương án trắc nghiệm", badSection.length ? "error" : "pass", badSection.length ? `Câu chưa có 4 phương án phân biệt: ${badSection.map((q) => q.id).join(", ")}` : "Các câu MC có ít nhất 4 phương án phân biệt."));
+      const minimumOptions = result.framework === "primary-tt27" ? 3 : 4;
+      const badSection = questions.filter((question) => question.sectionFormat === "MC" && (!question.options || question.options.length < minimumOptions || new Set(question.options.map(comparable)).size < minimumOptions));
+      checks.push(check("mc-options", "Phương án trắc nghiệm", badSection.length ? "error" : "pass", badSection.length ? `Câu chưa có ${minimumOptions} phương án phân biệt: ${badSection.map((q) => q.id).join(", ")}` : `Các câu MC có ít nhất ${minimumOptions} phương án phân biệt.`));
       const tfBad = questions.filter((question) => question.sectionFormat === "TF" && (question.statements?.length !== 4));
       checks.push(check("tf-statements", "Câu Đúng–Sai có 4 ý", tfBad.length ? "error" : "pass", tfBad.length ? `Cần sửa: ${tfBad.map((q) => q.id).join(", ")}` : "Đúng cấu trúc."));
       const emptyAnswers = questions.filter((question) => !question.answer.trim() || /chưa xác định|tùy|n\/a/i.test(question.answer));
